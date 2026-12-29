@@ -7,7 +7,7 @@ const needsUser = /^\/(b|admin|onboarding|account|invite|billing|support)(\/|$)/
 /** Refreshes the session cookie and turns signed-out visitors away early. Data access is still enforced by RLS. */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  if (!supabaseReady) return needsUser.test(pathname) || /^\/(login|register|forgot-password|reset-password)/.test(pathname) ? NextResponse.redirect(new URL("/setup", request.url)) : NextResponse.next();
+  if (!supabaseReady) return needsUser.test(pathname) || /^\/(login|register|forgot-password|reset-password|home|suspended|verify-email)/.test(pathname) ? NextResponse.redirect(new URL("/setup", request.url)) : NextResponse.next();
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(env.supabaseUrl, env.supabaseKey, {
