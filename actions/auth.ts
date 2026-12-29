@@ -60,8 +60,8 @@ export async function resendVerification(address: string): Promise<Result<null>>
   if (!p.success) return invalid(p.error);
   if (!(await withinLimit(`resend:${p.data}`, 4, 3600))) return slowDown;
   const { error } = await (await db()).auth.resend({ type: "signup", email: p.data, options: { emailRedirectTo: confirmUrl("/onboarding") } });
-  if (error) await logError("resend-verification", error);
-  return { ok: true, data: null, message: "If that address still needs verifying, a new email is on its way." };
+  if (error && error.code !== "over_email_send_rate_limit") await logError("resend-verification", error);
+  return { ok: true, data: null, message: "If that address still needs verifying, a new email will arrive shortly. Only one is sent per minute, so check your spam folder before asking again." };
 }
 
 export async function resetPassword(input: Record<string, string>): Promise<Result<never>> {
