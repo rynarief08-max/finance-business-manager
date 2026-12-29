@@ -25,8 +25,9 @@ npm run dev
 2. **Auth settings** (Supabase dashboard, Authentication):
    - Site URL: your domain. Redirect URLs: `https://your-domain/**`.
    - Keep email confirmation on, with a minimum password length of 8.
-   - Paste `supabase/templates/confirm.html` into "Confirm signup" and `supabase/templates/recovery.html` into "Reset password". The links do not work with the default templates.
+   - Paste `supabase/templates/confirm.html` into "Confirm signup" and `supabase/templates/recovery.html` into "Reset password". With the default templates the links work only in the browser that requested them.
    - Add your own SMTP server. Supabase's built-in mailer is for testing and sends only a few messages an hour.
+   When Supabase is connected through Vercel's Storage tab, skip the two commands in step 1: each production build applies new migrations itself (`scripts/migrate.mjs`), and Vercel fills in the Supabase variables.
 3. **Vercel.** Import the repository, add the environment variables below and deploy. `vercel.json` sets the Singapore region and the daily reminder job.
 4. **Midtrans.** In Settings, Payment, set the notification URL to `https://your-domain/api/webhooks/midtrans`. Test with a sandbox key first.
 5. **First platform admin.** Register normally, then run this in the Supabase SQL editor:
