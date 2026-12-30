@@ -65,12 +65,12 @@ test("figures: branches, transfers and the consolidated report match a hand calc
 });
 
 test("every internal link opens", async () => {
-  test.setTimeout(150_000);
+  test.setTimeout(300_000);
   const seen = new Set<string>(), queue = [`${b}/dashboard`, "/", "/pricing", "/account"], shape = (h: string) => h.replace(/[0-9a-f-]{36}/g, (x) => (x === bid ? "B" : "ID")).replace(/page=\d+/, "page=N");
   while (queue.length) {
     const href = queue.shift()!; if (seen.has(shape(href))) continue; seen.add(shape(href));
     if (href.startsWith("/api/")) { sql("delete from private.rate_limits"); expect((await page.request.get(href)).status(), href).toBe(200); continue; }
-    const r = await page.goto(href); expect(r!.status(), href).toBe(200);
+    const r = await page.goto(href); expect(r!.status(), href).toBe(200); await page.waitForLoadState("networkidle"); // some links redirect after streaming starts
     await expect(page.getByText("This page could not load"), href).toHaveCount(0);
     const at = new URL(page.url());
     for (const raw of await page.locator("a[href]").evaluateAll((a) => a.map((x) => (x as HTMLAnchorElement).href))) { const u = new URL(raw); if (u.origin === at.origin && !u.pathname.startsWith(`/b/${second}`)) queue.push(u.pathname + u.search); }
@@ -190,7 +190,7 @@ test("a platform admin's own checkout uses only their own unused time", async ()
 for (const [width, height] of [[320, 640], [360, 800], [768, 1024], [1024, 768], [1440, 900], [1920, 1080]]) test(`layout fits at ${width}px`, async ({ browser }) => {
   const p = await open(browser, "boss", { viewport: { width, height }, isMobile: width < 1000, hasTouch: width < 1000 }), wide: string[] = [];
   const paths = ["dashboard", "transactions", "income", "expenses", "accounts", `accounts/${ids.bank}`, "receivables", "receivables?tab=contacts", "payables", "assets", "reports", "reports/profit-loss", "reports/receivables", "reports/consolidated", "ai", "employees", "settings", "settings?tab=categories", "settings?tab=branches", "settings?tab=activity", "subscription", "subscription/checkout?plan=enterprise", "help", "notifications"].map((x) => `${b}/${x}`);
-  for (const path of [...paths, "/", "/pricing", "/account", "/onboarding?new=1"]) { await p.goto(path); const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); const main = await p.evaluate((w) => document.documentElement.scrollWidth - w, width); if (Math.max(over, main) > 0) wide.push(`${path} +${Math.max(over, main)}px ${await p.evaluate((w) => [...document.querySelectorAll('main *')].filter((x) => x.getBoundingClientRect().right > w).map((x) => x.tagName + '.' + x.className).slice(0, 4).join(' | '), width)}`); }
+  for (const path of [...paths, "/", "/pricing", "/terms", "/privacy", "/refunds", "/contact", "/register", "/account", "/onboarding?new=1"]) { await p.goto(path); const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); const main = await p.evaluate((w) => document.documentElement.scrollWidth - w, width); if (Math.max(over, main) > 0) wide.push(`${path} +${Math.max(over, main)}px ${await p.evaluate((w) => [...document.querySelectorAll('main *')].filter((x) => x.getBoundingClientRect().right > w).map((x) => x.tagName + '.' + x.className).slice(0, 4).join(' | '), width)}`); }
   for (const [path, button] of [["income", "Add income"], ["transactions", "Transfer"], ["receivables", "Add receivable"], ["assets", "Add asset"], ["employees", "Invite employee"]]) {
     await p.goto(`${b}/${path}`); await p.getByRole("button", { name: button }).first().click(); const d = p.locator("dialog[open]").last(), box = (await d.boundingBox())!;
     if (box.x < 0 || box.x + box.width > width + 1 || box.y < 0 || box.y + box.height > height + 1 || (await d.evaluate((e) => e.scrollWidth - e.clientWidth)) > 0) wide.push(`${path} dialog ${JSON.stringify(box)} ${await d.evaluate((e) => [...e.querySelectorAll('*')].filter((x) => x.getBoundingClientRect().right > e.getBoundingClientRect().left + e.clientWidth + 0.5).map((x) => x.tagName + '.' + x.className + ' ' + x.getBoundingClientRect().right).join(' | '))}`);
@@ -203,4 +203,16 @@ for (const [width, height] of [[320, 640], [360, 800], [768, 1024], [1024, 768],
 test("data is still there in a new browser after logging out", async ({ browser }) => {
   await page.context().clearCookies(); const p = await open(browser, "boss"); await p.goto(`${b}/transactions`);
   await expect(p.getByRole("link", { name: /^Bandung sale/ })).toBeVisible(); await p.context().close();
+});
+
+test("legal pages name the business, open signed out, and are linked where people agree to them", async ({ browser }) => {
+  const p = await (await browser.newContext()).newPage(); watch(p);
+  for (const [path, title] of [["terms", "Syarat Layanan"], ["privacy", "Kebijakan Privasi"], ["refunds", "Kebijakan Refund"], ["contact", "Kontak dan pengaduan"]]) {
+    expect((await p.goto(`/${path}`))!.status(), path).toBe(200);
+    await expect(p.getByRole("heading", { level: 1, name: title })).toBeVisible(); await expect(p.locator("main")).toContainText(path === "terms" || path === "privacy" ? "PT Contoh Uji" : "halo@example.com");
+    await p.screenshot({ path: `test-results/shots/legal-${path}.png`, fullPage: true });
+  }
+  await p.goto("/register"); await expect(p.getByRole("main").getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/terms"); await p.screenshot({ path: "test-results/shots/legal-register.png" });
+  await page.goto(`${b}/subscription/checkout?plan=enterprise`); await expect(page.getByRole("link", { name: "Refund Policy" })).toHaveAttribute("href", "/refunds");
+  await p.context().close();
 });
