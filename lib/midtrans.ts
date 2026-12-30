@@ -15,12 +15,12 @@ const auth = () => `Basic ${Buffer.from(`${key()}:`).toString("base64")}`;
 /** Checkout needs both keys: without the Supabase secret, a payment could be taken but never applied. */
 export const paymentsReady = () => Boolean(key() && process.env.SUPABASE_SECRET_KEY);
 
-export async function createSnap(invoice: Tables<"invoices">, plan: string, customer: { name: string; email: string }) {
+export async function createSnap(invoice: Tables<"invoices">, customer: { name: string; email: string }) {
   const r = await fetch(snapUrl(), {
     method: "POST", headers: { Authorization: auth(), "Content-Type": "application/json", Accept: "application/json" }, signal: AbortSignal.timeout(15000),
     body: JSON.stringify({
       transaction_details: { order_id: invoice.order_id, gross_amount: Math.round(invoice.amount) }, customer_details: { first_name: customer.name.slice(0, 50), email: customer.email },
-      item_details: [{ id: plan, name: `${plan} plan, 1 month`.slice(0, 50), price: Math.round(invoice.amount), quantity: 1 }],
+      item_details: [{ id: "full", name: "Finance Business Manager, full version", price: Math.round(invoice.amount), quantity: 1 }],
       expiry: { unit: "hour", duration: 23 }, callbacks: { finish: `${env.siteUrl}/billing?order=${invoice.order_id}` },
     }),
   });
@@ -52,6 +52,7 @@ export async function syncOrder(order: string): Promise<string> {
   const status = outcome(s.transaction_status, s.fraud_status);
   const { data, error } = await admin.rpc("apply_invoice_payment", { p_order: order, p_status: status, p_amount: Number(s.gross_amount), p_event_key: `${order}:${s.transaction_id}:${s.transaction_status}:${s.fraud_status ?? ""}`, p_txn: s.transaction_id, p_type: s.payment_type, p_payload: s });
   if (error) throw error;
-  if (data === "amount_mismatch") await logError("payment", new Error(`Amount mismatch on ${order}`));
+  // Money arrived that did not buy anything as expected. It shows up on /admin/health for a person to settle.
+  if (["amount_mismatch", "paid_twice", "retired_plan"].includes(data)) await logError("payment", new Error(`Payment needs attention (${data}) on ${order}`));
   return data;
 }

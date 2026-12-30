@@ -14,7 +14,7 @@ export async function updatePlan(id: string, input: Record<string, string>): Pro
   const p = Plan.safeParse(input);
   if (!p.success) return { ok: false, error: p.error.issues[0].message, fields: Object.fromEntries(p.error.issues.map((i) => [String(i.path[0]), i.message])) };
   const { error } = await (await db()).rpc("admin_update_plan", { p_id: id, p: p.data });
-  return error ? fail("plan", error) : { ok: true, data: null, message: "Plan saved. New prices apply to new invoices." };
+  return error ? fail("plan", error) : { ok: true, data: null, message: "Saved. A new price applies to new invoices." };
 }
 export async function setTicketStatus(id: string, status: string): Promise<Result<null>> {
   const s = z.enum(["open", "in_progress", "resolved", "closed"]).safeParse(status);

@@ -1,4 +1,4 @@
--- Regressions found in the pre-launch audit: archived accounts, paid features through the API, restricted staff, and billing credit.
+-- Regressions found in the pre-launch audit: archived accounts, paid features through the API, and restricted staff.
 \ir prelude.sql
 create function t.mk(p_user text, p_name text) returns uuid language plpgsql as $$ begin
   perform t.login(p_user);
@@ -34,13 +34,13 @@ select t.fails($q$ update businesses set currency = 'USD' where id = t.id('biz')
 update businesses set name = 'Toko Audit', currency = 'IDR' where id = t.id('biz');
 
 -- ------------------------------------------------ paid reports are refused by the database, not only by the pages
-select t.fails($q$ select public.report_cash_flow(t.id('biz'), t.today(), t.today()) $q$, 'plan', 'Free cannot read the cash flow statement through the API');
-select t.fails($q$ select * from public.report_cash_series(t.id('biz'), t.today(), t.today(), 'day') $q$, 'plan', 'Free cannot read the cash series through the API');
-select t.fails($q$ select * from public.report_outstanding(t.id('biz'), 'receivable', t.today(), t.today()) $q$, 'plan', 'Free cannot read the debt report through the API');
-select t.ok((public.report_summary(t.id('biz'),'cash',t.today(),t.today())->>'cash_balance')::numeric = 1000000, 'Free keeps the basic dashboard');
+select t.fails($q$ select public.report_cash_flow(t.id('biz'), t.today(), t.today()) $q$, 'full version', 'a free account cannot read the cash flow statement through the API');
+select t.fails($q$ select * from public.report_cash_series(t.id('biz'), t.today(), t.today(), 'day') $q$, 'full version', 'a free account cannot read the cash series through the API');
+select t.fails($q$ select * from public.report_outstanding(t.id('biz'), 'receivable', t.today(), t.today()) $q$, 'full version', 'a free account cannot read the debt report through the API');
+select t.ok((public.report_summary(t.id('biz'),'cash',t.today(),t.today())->>'cash_balance')::numeric = 1000000, 'a free account keeps the basic dashboard');
 
 -- ------------------------------------------------ automatic numbers skip ones typed by hand
-reset role; select t.buy('alice','enterprise'); set local role authenticated; select t.login('alice');
+reset role; select t.buy('alice'); set local role authenticated; select t.login('alice');
 create function t.debt(fn text, num text) returns uuid language plpgsql as $$ declare v uuid; begin
   execute format('select public.save_%s($1,null,$2,$3)', fn) into v using t.id('biz'), jsonb_build_object('contact_name','PT Mitra','total_amount',1000,'issue_date',t.today(),'due_date',t.today(),'number',num,
     'category_id',t.id(case fn when 'receivable' then 'sales' else 'rent' end)), gen_random_uuid(); return v; end $$;
@@ -65,38 +65,8 @@ select public.remove_member((select id from public.list_members(t.id('biz')) whe
 select t.login('evi');
 select t.ok((select count(*) = 0 from notifications where business_id = t.id('biz')), 'removed staff lose the business''s notifications');
 
--- ------------------------------------------------ billing
+-- ------------------------------------------------ grants and integrity
 reset role;
-select t.buy('bob','pro'), t.buy('bob','pro') from generate_series(1,1);
-select t.buy('bob','pro'); select t.buy('bob','pro');
-select t.ok((select count(*) = 4 from subscriptions where user_id = t.id('bob')), 'four months of Pro are stacked');
-select t.buy('bob','business');
-select t.ok((select amount = 1000 from invoices where user_id = t.id('bob') and kind = 'upgrade'), 'a large credit leaves the minimum payment');
--- 4 x 49.000 = 196.000 credit, 98.000 used on the invoice, 98.000 left = 98/99 of another month.
-select t.ok((select period_end between now() + interval '56 days' and now() + interval '62 days' and price_paid = 197000 from subscriptions where user_id = t.id('bob') and status = 'active'), 'credit above the price becomes extra days instead of being lost');
-
-create function t.inv(p_user text, p_plan text) returns text language plpgsql as $$ begin perform t.login(p_user); return (public.create_subscription_invoice(p_plan)).order_id; end $$;
-create function t.pay(o text, st text, k text, raw text default 'settlement') returns text language sql as $$
-  select public.apply_invoice_payment(o, st, (select amount from public.invoices where order_id = o), o||k, null, 'credit_card', jsonb_build_object('transaction_status', raw)) $$;
-create temp table o (k text, v text); create temp table r (x text, n int generated always as identity);
-select t.buy('frank','pro');
-insert into o select 'a', t.inv('frank','business');
-update invoices set expires_at = now() + interval '30 minutes' where order_id = (select v from o where k = 'a');
-insert into o select 'b', t.inv('frank','business');
-select t.pay((select v from o where k='a'),'paid','1'), t.pay((select v from o where k='b'),'paid','1');
-select t.ok((select max(period_end) < now() + interval '50 days' and sum(price_paid) = 149000 from subscriptions where user_id = t.id('frank') and status = 'active'), 'the same unused time is not credited twice');
-
-insert into o select 'c', t.inv('evi','business');
-select t.pay((select v from o where k='c'),'paid','1','capture');
-insert into r (x) select t.pay((select v from o where k='c'),'failed','2','cancel');
-select t.ok((select x = 'refunded' from r order by n desc limit 1) and (private.effective_plan(t.id('evi'))).code = 'free', 'a card payment cancelled after capture ends the plan');
-insert into o select 'd', t.inv('evi','business');
-insert into r (x) select t.pay((select v from o where k='d'),'failed','1','deny');
-select t.ok((select x = 'failed' from r order by n desc limit 1) and (private.effective_plan(t.id('evi'))).code = 'free', 'a denied payment opens nothing');
-insert into r (x) select t.pay((select v from o where k='d'),'pending','2','pending');
-select t.ok((select x = 'noted' from r order by n desc limit 1) and (private.effective_plan(t.id('evi'))).code = 'free', 'a pending payment opens nothing');
-select t.ok(t.pay((select v from o where k='d'),'paid','3') = 'activated', 'a retry on the same invoice that succeeds opens the plan');
-
 select t.ok((select count(*) = 0 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public','private') and has_function_privilege('anon', p.oid, 'execute')), 'signed-out visitors can call no function at all');
 select t.ok((select count(*) = 0 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'private' and p.proname not in ('allowed','my_businesses','branch_ok','is_platform_admin','today','display_name') and has_function_privilege('authenticated', p.oid, 'execute')), 'internal functions are not callable by users');
 select t.ok((select count(*) = 0 from financial_accounts a where archived_at is not null and current_balance <> 0), 'no archived account holds money');

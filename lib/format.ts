@@ -27,8 +27,8 @@ export const labels: Record<string, string> = {
   owner: "Owner", admin: "Admin", accountant: "Accountant", cashier: "Cashier", viewer: "Viewer",
   equipment: "Equipment", vehicles: "Vehicles", furniture: "Furniture", electronics: "Electronics", buildings: "Buildings",
   new: "New", good: "Good", fair: "Fair", poor: "Poor", broken: "Broken",
-  pending: "Pending", failed: "Failed", expired: "Expired", refunded: "Refunded", active: "Active", replaced: "Replaced", upcoming: "Upcoming", cancelling: "Ends at period end",
-  open: "Open", in_progress: "In progress", resolved: "Resolved", closed: "Closed", renewal: "Renewal", upgrade: "Upgrade",
+  pending: "Pending", failed: "Failed", expired: "Expired", refunded: "Refunded", active: "Active",
+  open: "Open", in_progress: "In progress", resolved: "Resolved", closed: "Closed",
   revenue: "Revenue", other_income: "Other income", cogs: "Cost of goods sold", operating: "Operating expense", tax: "Tax",
   general: "General", billing: "Billing", technical: "Technical", feature: "Feature request",
 };

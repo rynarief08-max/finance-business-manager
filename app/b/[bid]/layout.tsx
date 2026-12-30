@@ -21,8 +21,8 @@ export default async function BusinessLayout({ children, params }: { children: R
   const banner = (
     <>
       {ctx.business.is_demo && <div className={`${strip} bg-amber-50 text-amber-900`}><span><strong className="font-semibold">Demo workspace.</strong> Everything here is sample data, separate from your real books.</span><LinkButton size="sm" variant="secondary" href="/onboarding?new=1">Set up my business</LinkButton></div>}
-      {!ctx.writable && <div className={`${strip} bg-amber-50 text-amber-900`}><span>This business is read-only because your plan includes fewer businesses.</span>{ctx.role === "owner" && <LinkButton size="sm" variant="secondary" href={`/b/${bid}/subscription`}>See plans</LinkButton>}</div>}
-      {max !== null && used >= max * 0.8 && <div className={`${strip} bg-amber-50 text-amber-900`}><span>{used} of {max} transactions used this month{used >= max && ". New entries are paused until next month or an upgrade"}.</span>{ctx.role === "owner" && <LinkButton size="sm" variant="secondary" href={`/b/${bid}/subscription`}>Upgrade</LinkButton>}</div>}
+      {!ctx.writable && <div className={`${strip} bg-amber-50 text-amber-900`}><span>This business is read-only because a free account includes fewer businesses.</span>{ctx.role === "owner" && <LinkButton size="sm" variant="secondary" href={`/b/${bid}/subscription`}>See the full version</LinkButton>}</div>}
+      {max !== null && used >= max * 0.8 && <div className={`${strip} bg-amber-50 text-amber-900`}><span>{used} of {max} free transactions used this month{used >= max && ". New entries are paused until next month or until you buy the full version"}.</span>{ctx.role === "owner" && <LinkButton size="sm" variant="secondary" href={`/b/${bid}/subscription`}>See the full version</LinkButton>}</div>}
     </>
   );
   return (

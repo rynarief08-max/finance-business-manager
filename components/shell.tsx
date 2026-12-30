@@ -24,7 +24,7 @@ const items: Item[] = [
   ["ai", "AI Assistant", Bot, ["ai.use"]],
   ["employees", "Employees", UsersRound, ["members.manage"]],
   ["settings", "Business Settings", Settings, ["settings.manage", "categories.write"]],
-  ["subscription", "Subscription", CreditCard, ["billing.manage"]],
+  ["subscription", "Full version", CreditCard, ["billing.manage"]],
   ["help", "Help Center", LifeBuoy],
 ];
 
@@ -61,7 +61,7 @@ export function Shell({ bid, business, role, permissions, workspaces, notes, unr
   useEffect(() => { setMini(localStorage.getItem("sidebar") === "mini"); }, []);
   useEffect(() => { document.cookie = `last_business=${bid}; path=/; max-age=31536000; samesite=lax`; }, [bid]);
   useEffect(() => { drawer.current?.close(); }, [path]);
-  // Employees and AI stay visible to people whose role allows them, so the page can explain the plan.
+  // Employees and AI stay visible to people whose role allows them, so the page can explain how to get them.
   const visible = items.filter(([slug, , , need]) => !need || need.some((p) => permissions.includes(p)) || (slug === "employees" && role === "owner") || (slug === "ai" && ["owner", "admin", "accountant"].includes(role) && permissions.includes("reports.read")));
 
   const nav = (small: boolean) => (

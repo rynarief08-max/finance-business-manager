@@ -24,7 +24,7 @@ export default async function Page({ params, searchParams }: Props) {
   if (t === "consolidated" && ctx.role === "owner") return <>{back}<Consolidated ctx={ctx} q={q} basis={basis} /></>;
   if (!(t in reportTypes)) notFound();
   const type = t as ReportType, need = needs(type), info = reportTypes[type];
-  if (need && !ctx.has(need)) return <>{back}<PageHeader title={info.name} /><Upgrade bid={bid} owner={ctx.role === "owner"} title={`This report is part of the ${need === "full_reports" ? "Pro" : "Business"} plan`}>{info.about}</Upgrade></>;
+  if (need && !ctx.has(need)) return <>{back}<PageHeader title={info.name} /><Upgrade bid={bid} owner={ctx.role === "owner"} title="This report is part of the full version">{info.about}</Upgrade></>;
   const client = await db(), range = reportRange(type, q, ctx.today, resolveRange);
   const branches = ctx.has("branches") && !["cash-flow", "receivables", "payables", "assets", "analytics"].includes(type) ? (await client.from("branches").select("id,name").eq("business_id", bid).order("name")).data ?? [] : [];
   const branch = branches.find((b) => b.id === q.branch);
@@ -40,7 +40,7 @@ export default async function Page({ params, searchParams }: Props) {
         {branches.length > 0 && <FilterSelect name="branch" label="Branch" all="All branches" options={branches.map((b) => ({ value: b.id, label: b.name }))} />}
         <PrintButton />
         {ctx.can("export") && <><LinkButton prefetch={false} variant="secondary" href={`/api/export?${query}&format=pdf`}><Download className="size-4" aria-hidden />PDF</LinkButton><LinkButton prefetch={false} variant="secondary" href={`/api/export?${query}&format=xlsx`}><Download className="size-4" aria-hidden />Excel</LinkButton></>}
-      </PageHeader>{!ctx.has("export") && ctx.role === "owner" && <p className="-mt-3 mb-5 text-sm text-muted">PDF and Excel downloads are part of the Pro plan. <Link className="font-medium text-brand hover:underline" href={`/b/${bid}/subscription`}>Compare plans</Link></p>}</div>
+      </PageHeader>{!ctx.has("export") && ctx.role === "owner" && <p className="-mt-3 mb-5 text-sm text-muted">PDF and Excel downloads are part of the full version. <Link className="font-medium text-brand hover:underline" href={`/b/${bid}/subscription`}>See the full version</Link></p>}</div>
       <ReportView report={report} business={ctx.business} currency={ctx.business.currency} logo={publicFile(ctx.business.logo_path)} printed={date(new Date(), ctx.business.timezone, true)} />
     </>
   );
@@ -48,7 +48,7 @@ export default async function Page({ params, searchParams }: Props) {
 
 async function Consolidated({ ctx, q, basis }: { ctx: Context; q: Record<string, string>; basis: Basis }) {
   const range = resolveRange(q, ctx.today);
-  if (!ctx.has("consolidated")) return <><PageHeader title="Consolidated report" /><Upgrade bid={ctx.bid} owner title="Consolidated reports are part of the Enterprise plan">See the results of every business you own in one table.</Upgrade></>;
+  if (!ctx.has("consolidated")) return <><PageHeader title="Consolidated report" /><Upgrade bid={ctx.bid} owner title="Consolidated reports are part of the full version">See the results of every business you own in one table.</Upgrade></>;
   const { data, error } = await (await db()).rpc("report_consolidated", { p_basis: basis, p_from: range.from, p_to: range.to });
   if (error) throw new Error(error.message);
   const keys = ["income", "expense", "net", "cash", "receivables", "payables"] as const;

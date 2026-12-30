@@ -22,7 +22,7 @@ export async function DebtsPage({ ctx, kind, q }: { ctx: Context; kind: DebtKind
   const like = q.q ? `%${q.q.slice(0, 100).replace(/[\\%_]/g, "\\$&")}%` : null;
   const title = ar ? "Receivables" : "Payables", owner = ctx.role === "owner", included = ctx.has("receivables");
   const { count: any } = await client.from(slug).select("id", { count: "exact", head: true }).eq("business_id", ctx.bid);
-  if (!included && !any && tab === "list") return <><PageHeader title={title} /><Upgrade bid={ctx.bid} owner={owner} title={`${title} are part of the Pro plan`}>{ar ? "Track invoices, partial payments and due dates for every customer." : "Track supplier bills, partial payments and due dates."}</Upgrade></>;
+  if (!included && !any && tab === "list") return <><PageHeader title={title} /><Upgrade bid={ctx.bid} owner={owner} title={`${title} are part of the full version`}>{ar ? "Track invoices, partial payments and due dates for every customer." : "Track supplier bills, partial payments and due dates."}</Upgrade></>;
   const tabs = ctx.can("contacts.read") && (
     <nav aria-label="Sections" className="mb-5 flex gap-1 border-b text-sm font-medium">{[["list", title], ["contacts", ar ? "Customers" : "Suppliers"]].map(([k, n]) => <Link key={k} href={k === "list" ? base : `${base}?tab=contacts`} aria-current={tab === k ? "page" : undefined} className={cx("-mb-px border-b-2 px-3 py-2.5", tab === k ? "border-brand text-ink" : "border-transparent text-muted hover:text-ink")}>{n}</Link>)}</nav>
   );
@@ -56,7 +56,7 @@ export async function DebtsPage({ ctx, kind, q }: { ctx: Context; kind: DebtKind
   return (
     <>
       <PageHeader title={title} description={ar ? "Money customers owe you." : "Money you owe suppliers."}>{write && <DebtButton kind={kind} options={options} />}</PageHeader>
-      {!included && <Notice tone="warn" action={owner && <LinkButton size="sm" variant="secondary" href={`/b/${ctx.bid}/subscription`}>Upgrade</LinkButton>}>These records are read-only on your current plan.</Notice>}
+      {!included && <Notice tone="warn" action={owner && <LinkButton size="sm" variant="secondary" href={`/b/${ctx.bid}/subscription`}>See the full version</LinkButton>}>These records are read-only until the full version is bought.</Notice>}
       {tabs}
       <dl className="mb-6 grid gap-4 grid-cols-1 sm:grid-cols-3">{[["Outstanding", sum(() => true), false], ["Overdue", overdue, overdue > 0], ["Not yet due", sum((r) => r.status !== "overdue"), false]].map(([k, v, bad]) => <div key={String(k)} className="card p-5"><dt className="text-sm text-muted">{k}</dt><dd className={cx("num mt-1 text-xl font-semibold", Boolean(bad) && "text-bad-ink")}>{money(v as number, cur)}</dd></div>)}</dl>
       <Card flush>

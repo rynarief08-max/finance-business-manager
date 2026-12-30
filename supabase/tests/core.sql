@@ -41,20 +41,20 @@ select t.fails($q$ update financial_accounts set current_balance = 9 $q$, 'permi
 select t.fails($q$ update businesses set owner_id = t.id('bob') $q$, 'permission denied', 'ownership cannot be changed directly');
 select t.fails($q$ update profiles set suspended_at = null $q$, 'permission denied', 'users cannot lift a suspension');
 
--- ------------------------------------------------ plan limits
-select t.fails($q$ select public.save_receivable(t.id('biz'), null, '{}') $q$, 'plan does not include', 'Free plan has no receivables');
-select t.fails($q$ select public.create_business('{"name":"Second","category":"x","business_type":"y"}') $q$, 'plan includes 1', 'Free plan allows one business');
-select t.fails($q$ select public.apply_invoice_payment('x','paid',1,'x','x','x','{}') $q$, 'permission denied', 'users cannot activate a plan themselves');
-select t.fails($q$ insert into subscriptions (user_id,plan_id,period_start,period_end) select t.id('alice'), id, now(), now()+interval '1y' from subscription_plans limit 1 $q$, 'permission denied', 'users cannot insert a subscription');
+-- ------------------------------------------------ limits before buying
+select t.fails($q$ select public.save_receivable(t.id('biz'), null, '{}') $q$, 'part of the full version', 'a free account has no receivables');
+select t.fails($q$ select public.create_business('{"name":"Second","category":"x","business_type":"y"}') $q$, 'free account includes 1', 'a free account has one business');
+select t.fails($q$ select public.apply_invoice_payment('x','paid',1,'x','x','x','{}') $q$, 'permission denied', 'users cannot activate the full version themselves');
+select t.fails($q$ insert into subscriptions (user_id,plan_id,period_start,period_end) select t.id('alice'), id, now(), now()+interval '1y' from subscription_plans limit 1 $q$, 'permission denied', 'users cannot insert a purchase');
 do $$ begin for i in 1..48 loop perform t.tx('income', 1000, t.today(), 'cash','sales', null); end loop; end $$;
 select t.ok((public.business_context(t.id('biz'))->'usage'->>'transactions')::int = 50, 'usage counts this month''s transactions');
-select t.fails($q$ select t.tx('income',5,t.today(),'cash','sales',null) $q$, 'used all 50', 'the 51st transaction is refused on Free');
+select t.fails($q$ select t.tx('income',5,t.today(),'cash','sales',null) $q$, 'used all 50', 'the 51st transaction is refused before buying');
 
 reset role;
-select t.ok(t.buy('alice','business') = 'activated', 'a verified payment activates the plan');
+select t.ok(t.buy('alice') = 'activated', 'a verified payment opens the full version');
 select t.ok(public.apply_invoice_payment(order_id,'paid',amount,order_id||'-e',null,'qris','{}') = 'duplicate', 'a repeated webhook is ignored') from invoices where user_id = t.id('alice');
 select t.ok(public.apply_invoice_payment(order_id,'paid',amount,order_id||'-f',null,'qris','{}') = 'already_paid', 'a second notice for a paid invoice changes nothing') from invoices where user_id = t.id('alice');
-select t.ok((select count(*) = 1 from subscriptions where user_id = t.id('alice')), 'one payment gives one period');
+select t.ok((select count(*) = 1 from subscriptions where user_id = t.id('alice')), 'one payment gives one purchase');
 set local role authenticated;
 select t.login('alice');
 
@@ -143,14 +143,8 @@ select t.ok((select count(*) = 1 from categories where name = 'Workshops'), 'an 
 update businesses set name = 'Hacked'; select t.ok((select name = 'Toko Alice' from businesses where id = t.id('biz')), 'an admin cannot change business settings');
 select t.fails($q$ select public.list_members(t.id('biz')) $q$, 'permission', 'an admin cannot manage employees');
 
--- ------------------------------------------------ billing lifecycle
+-- ------------------------------------------------ branches, and access after a refund
 reset role;
-select t.ok(t.buy('alice','enterprise') = 'activated', 'an upgrade activates immediately');
-select t.ok((select credit between 98000 and 99000 and amount = plan_price - credit from invoices where user_id = t.id('alice') and kind = 'upgrade'), 'an upgrade credits unused days');
-select t.buy('alice','enterprise');
-select t.ok((select count(*) = 2 and max(period_end) > now() + interval '55 days' from subscriptions where user_id = t.id('alice') and status = 'active'), 'a renewal extends from the current end date');
-select t.ok(public.apply_invoice_payment((t.inv).order_id,'paid',1,'mm',null,'qris','{}') = 'amount_mismatch', 'a wrong amount is refused')
-  from (select i as inv from (select public.create_subscription_invoice('enterprise') i) z) t;
 set local role authenticated; select t.login('alice');
 select t.put('br1', id) from (select 1) x, lateral (select gen_random_uuid() id) y;
 insert into branches (business_id, name) values (t.id('biz'),'Bandung'),(t.id('biz'),'Surabaya');
@@ -163,18 +157,18 @@ select t.login('frank');
 select t.ok((select count(*) = 1 from transactions), 'branch staff see only their branch');
 select t.fails($q$ select public.delete_transaction(t.id('inc1')) $q$, 'not found', 'branch staff cannot touch other branches');
 reset role;
-update subscriptions set period_start = now() - interval '60 days', period_end = now() - interval '1 day' where user_id = t.id('alice');
+select t.ok(public.apply_invoice_payment(order_id,'refunded',amount,order_id||'-r',null,'qris','{}') = 'refunded', 'a refund is applied') from invoices where user_id = t.id('alice');
 set local role authenticated; select t.login('carl');
-select t.ok((select count(*) = 0 from transactions), 'team access pauses when the plan expires');
+select t.ok((select count(*) = 0 from transactions), 'team access stops after a refund');
 select t.login('alice');
-select t.ok((select count(*) > 0 from receivables), 'the owner can still read their data after expiry');
-select t.fails($q$ select public.record_receivable_payment(t.id('ar'),1,t.today(),t.id('bank'),'cash',null,gen_random_uuid()) $q$, 'plan does not include', 'paid features stop after expiry');
+select t.ok((select count(*) > 0 from receivables), 'the owner can still read their data after a refund');
+select t.fails($q$ select public.record_receivable_payment(t.id('ar'),1,t.today(),t.id('bank'),'cash',null,gen_random_uuid()) $q$, 'part of the full version', 'paid features stop after a refund');
 
 -- ------------------------------------------------ administration, demo, integrity
 reset role;
 insert into platform_admins values (t.id('bob'));
 set local role authenticated; select t.login('bob');
-select t.ok((public.admin_overview()->>'revenue_total')::numeric > 0 and (select count(*) = 0 from transactions), 'a platform admin sees revenue but no tenant transactions');
+select t.ok((public.admin_overview()->>'revenue_total')::numeric = 0 and (select count(*) = 0 from transactions), 'a platform admin sees totals, without refunded money, but no tenant transactions');
 select public.admin_set_suspended(t.id('alice'), true, 'test');
 select t.login('alice');
 select t.ok((select count(*) = 0 from businesses) and (select count(*) = 0 from transactions), 'a suspended owner loses access');

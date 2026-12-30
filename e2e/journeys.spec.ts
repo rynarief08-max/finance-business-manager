@@ -6,7 +6,7 @@ import { api, dialog, login, mailLink, password, png, register, service, sql, ur
 test.describe.configure({ mode: "serial" });
 const run = Date.now().toString(36), owner = `owner-${run}@example.com`, cashier = `cashier-${run}@example.com`, other = `other-${run}@example.com`;
 let page: Page, bid = "", b = "";
-const problems: string[] = [];
+const price = "Rp299.000", problems: string[] = [];
 const watch = (p: Page) => { p.on("pageerror", (e) => problems.push(`${p.url()}: ${e.message}`)); p.on("console", (m) => { if (m.type() === "error" && !/status of 4\d\d|status of 50[23]/.test(m.text())) problems.push(`${p.url()}: ${m.text()}`); }); };
 const card = (name: string) => page.locator("main .card").filter({ has: page.getByText(name, { exact: true }) }).first();
 const shot = (name: string, p = page, full = true) => p.screenshot({ path: `test-results/shots/${name}.png`, fullPage: full });
@@ -125,45 +125,60 @@ test("6. transfers move money without changing income or expenses", async () => 
   await expect(page.getByRole("region", { name: "Account history" })).toContainText("1.350.000");
 });
 
-test("14a. the Free plan blocks paid features on the server", async () => {
+test("14a. a free account cannot use paid features on the server", async () => {
   await go("receivables");
-  await expect(page.getByText("Receivables are part of the Pro plan")).toBeVisible();
+  await expect(page.getByText("Receivables are part of the full version")).toBeVisible();
   const c = await api(owner);
   const r = await c.rpc("save_receivable", { p_business: bid, p_id: null, p: { contact_name: "X", total_amount: 1, issue_date: "2026-01-01", due_date: "2026-01-02" }, p_key: randomUUID() });
-  expect(r.error?.message).toMatch(/plan/);
+  expect(r.error?.message).toMatch(/full version/);
   expect((await page.request.get(`/api/export?business=${bid}&report=transactions&format=xlsx`)).status()).toBe(403);
-  await go("employees"); await expect(page.getByText("Team members are part of the Business plan")).toBeVisible();
-  await go("ai"); await expect(page.getByText("The AI assistant is part of the Business plan")).toBeVisible();
-  await go("dashboard"); await expect(page.getByText(/are part of the Pro plan/)).toBeVisible();
+  await go("employees"); await expect(page.getByText("Team members are part of the full version")).toBeVisible();
+  await go("ai"); await expect(page.getByText("The AI assistant is part of the full version")).toBeVisible();
+  await go("dashboard"); await expect(page.getByText(/are part of the full version/)).toBeVisible();
 });
 
-test("14b. a plan starts only after a verified payment", async () => {
+test("14b. the full version opens only after a verified payment", async () => {
+  sql("update subscription_plans set is_active = false where code='full'");
+  await page.goto("/pricing"); await expect(page.getByText("The price will be announced soon")).toBeVisible();
+  await go("subscription/checkout"); await expect(page).toHaveURL(/subscription$/); await expect(page.getByText("Not for sale yet")).toBeVisible();
+  sql("update subscription_plans set is_active = true where code='full'");
+  await page.goto("/pricing"); await expect(page.getByText("Paid once. No monthly fee.")).toBeVisible(); await shot("pricing");
   await go("subscription"); await shot("subscription-free");
-  await page.getByRole("link", { name: "Upgrade to Pro" }).click();
-  await expect(page.getByText("Rp49.000").first()).toBeVisible();
+  await page.getByRole("link", { name: "Buy the full version" }).click();
+  await expect(page.getByText(price).first()).toBeVisible(); await expect(page.getByText(/There is no monthly fee/)).toBeVisible();
   await shot("checkout");
+  for (const width of [320, 360, 768, 1024, 1920]) for (const path of ["subscription", "subscription/checkout"]) {
+    await page.setViewportSize({ width, height: 800 }); await go(path); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${path} at ${width}px`).toBeLessThanOrEqual(0);
+    if (width === 320) await shot(`narrow-${path.replace("/", "-")}`);
+  }
+  await page.setViewportSize({ width: 1360, height: 900 });
   await page.getByRole("button", { name: "Continue to payment" }).click();
   await page.getByRole("link", { name: "Leave unpaid" }).click();
   await expect(page.getByText(/We are waiting for Midtrans/)).toBeVisible();
   const order = new URL(page.url()).searchParams.get("order")!;
   // A forged notification must change nothing.
-  const forged = await page.request.post("/api/webhooks/midtrans", { data: { order_id: order, status_code: "200", gross_amount: "49000.00", transaction_status: "settlement", signature_key: "00" } });
+  const forged = await page.request.post("/api/webhooks/midtrans", { data: { order_id: order, status_code: "200", gross_amount: "299000.00", transaction_status: "settlement", signature_key: "00" } });
   expect(forged.status()).toBe(401);
   await page.getByRole("button", { name: "Check payment" }).click();
   await saved("The payment has not arrived yet.");
   expect(sql(`select status from invoices where order_id='${order}'`)).toBe("pending");
   await page.goto(`http://127.0.0.1:4010/pay/${order}`);
   await page.getByRole("link", { name: "Pay", exact: true }).click(); // sends the same webhook three times at once
-  await expect(page.getByText("Payment received. Your Pro plan is active.")).toBeVisible();
-  expect(sql(`select count(*) from subscriptions s join invoices i on i.subscription_id=s.id where i.order_id='${order}'`)).toBe("1");
-  await page.getByRole("link", { name: "Upgrade to Business" }).click();
-  await expect(page.getByText("Unused time on Pro")).toBeVisible();
-  await page.getByRole("button", { name: "Continue to payment" }).click();
+  await expect(page.getByText("Payment received. The full version is active.")).toBeVisible();
+  expect(sql(`select count(*) from subscriptions s join invoices i on i.subscription_id=s.id where i.order_id='${order}' and s.period_end is null`)).toBe("1");
+  await expect(page.getByText("You own the full version")).toBeVisible(); await shot("subscription-owned");
+  await go("subscription/checkout"); await expect(page).toHaveURL(/subscription$/); // nothing left to buy
+  await page.getByRole("link", { name: /^FBM-/ }).first().click();
+  await expect(page.getByRole("heading", { name: /^Invoice/ })).toBeVisible(); await expect(page.getByText("Full version, one-time payment")).toBeVisible(); await shot("invoice");
+});
+
+test("14c. a payment whose notification is lost is picked up by checking", async () => {
+  sql(`update invoices set status='refunded' where user_id=(select id from auth.users where email='${owner}'); update subscriptions set status='refunded' where user_id=(select id from auth.users where email='${owner}')`);
+  await go("subscription/checkout"); await page.getByRole("button", { name: "Continue to payment" }).click();
   await page.getByRole("link", { name: "Pay without webhook" }).click();
   await page.getByRole("button", { name: "Check payment" }).click();
-  await expect(page.getByText("Payment received. Your Business plan is active.")).toBeVisible();
-  await page.getByRole("link", { name: /^FBM|^INV|^[A-Z]+-/ }).first().click();
-  await expect(page.getByRole("heading", { name: /^Invoice/ })).toBeVisible(); await shot("invoice");
+  await expect(page.getByText("Payment received. The full version is active.").first()).toBeVisible();
+  await expect(page.getByText("You own the full version")).toBeVisible();
 });
 
 test("7-8. receivable and payable payments, and no duplicates", async () => {
@@ -364,26 +379,20 @@ test("settings, notifications, help and account", async () => {
 test("18. platform admin", async () => {
   expect((await page.request.get("/admin")).status()).toBe(404); // a business owner is not a platform admin
   sql(`insert into platform_admins (user_id) select id from auth.users where email='${owner}'`);
-  for (const p of ["", "/users", "/businesses", "/subscriptions", "/plans", "/payments", "/tickets", "/activity", "/health"]) { await page.goto(`/admin${p}`); await expect(page.locator("main h1")).toBeVisible(); await shot(`admin${p.replace("/", "-")}`); }
+  for (const p of ["", "/users", "/businesses", "/purchases", "/product", "/payments", "/tickets", "/activity", "/health"]) { await page.goto(`/admin${p}`); await expect(page.locator("main h1")).toBeVisible(); await shot(`admin${p.replace("/", "-")}`); }
   await page.goto(`/admin/users?q=${other}`); await page.getByRole("button", { name: "Suspend" }).click(); await dialog(page).getByLabel(/Reason/).fill("Test"); await dialog(page).getByRole("button", { name: "Suspend account" }).click(); await saved("Account suspended.");
   const c = await api(other); expect((await c.rpc("create_business", { p: { name: "x", category: "x", business_type: "x" } })).error).not.toBeNull();
   await page.getByRole("button", { name: "Restore" }).click(); await saved("Account restored.");
   await page.goto("/admin/tickets"); await page.getByRole("link", { name: "Question about reports" }).first().click();
   await dialog(page).getByLabel("Status").selectOption("resolved"); await saved("Status updated.");
-  await page.goto("/admin/plans"); await page.getByRole("button", { name: "Save Pro" }).click(); await saved(/Plan saved/);
+  await page.goto("/admin/product"); await page.getByRole("button", { name: "Save full version" }).click(); await saved(/^Saved\./);
   const cron = await page.request.get("/api/cron/daily", { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } }); expect(cron.status()).toBe(200);
 });
 
-test("cancel, resume and expiry of a plan", async () => {
-  await go("subscription");
-  await page.getByRole("button", { name: "Cancel plan" }).click(); await dialog(page).getByRole("button", { name: "Cancel plan" }).click();
-  await expect(page.getByText(/Cancelled. You keep every Business feature/)).toBeVisible();
-  await page.getByRole("button", { name: "Keep Business" }).click(); await dialog(page).getByRole("button", { name: "Keep Business" }).click();
-  await expect(page.getByText(/Plans do not renew by themselves/)).toBeVisible();
-  await page.getByRole("button", { name: "Switch to Pro" }).click(); await dialog(page).getByRole("button", { name: "Switch to Pro" }).click();
-  await expect(page.getByText(/Your next payment will be for the Pro plan/)).toBeVisible(); await shot("subscription-business");
-  sql(`update subscriptions set period_start = period_start - interval '60 days', period_end = period_end - interval '60 days' where user_id=(select id from auth.users where email='${owner}')`);
-  await go("receivables"); await expect(page.getByText("These records are read-only on your current plan.")).toBeVisible(); await expect(page.getByRole("button", { name: "Add receivable" })).toHaveCount(0);
+test("a refund closes the paid features and keeps the records", async () => {
+  const mine = `user_id=(select id from auth.users where email='${owner}')`;
+  sql(`update subscriptions set status='refunded', period_end=now() where ${mine} and status='active'`);
+  await go("receivables"); await expect(page.getByText("These records are read-only until the full version is bought.")).toBeVisible(); await expect(page.getByRole("button", { name: "Add receivable" })).toHaveCount(0);
 });
 
 test("15. mobile layout", async ({ browser }) => {

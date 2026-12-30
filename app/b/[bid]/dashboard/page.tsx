@@ -89,7 +89,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       </div>
       {advanced ? (
         <Card className="mt-6" title="Financial health"><dl className="grid gap-x-8 gap-y-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-5">{health.map((h) => <div key={h.name}><dt className="text-sm text-muted">{h.name}</dt><dd className="mt-1 text-lg font-semibold">{h.value} {h.state !== "none" && <span className={cx("text-xs font-medium", h.state === "good" ? "text-good-ink" : "text-amber-700")}>{h.state === "good" ? "Healthy" : "Watch"}</span>}</dd><dd className="mt-1 text-xs text-muted">{h.note}</dd></div>)}</dl></Card>
-      ) : ctx.role === "owner" && <p className="mt-6 text-sm text-muted">Cash flow, profit trend and financial health indicators are part of the Pro plan. <Link className="font-medium text-brand hover:underline" href={`/b/${bid}/subscription`}>Compare plans</Link></p>}
+      ) : ctx.role === "owner" && <p className="mt-6 text-sm text-muted">Cash flow, profit trend and financial health indicators are part of the full version. <Link className="font-medium text-brand hover:underline" href={`/b/${bid}/subscription`}>See the full version</Link></p>}
     </>
   );
 }

@@ -16,7 +16,7 @@ const faq: [string, string][] = [
   ["How do I record money moved from the bank to an e-wallet?", "Use Transfer on the Transactions or Cash Accounts page. It lowers one account and raises the other, and is never counted as income or an expense."],
   ["I recorded a payment twice or for the wrong amount. What now?", "Open the receivable or bill, find the payment in its history and choose Void. The account balance and the amount left to pay are both restored."],
   ["Does the app calculate depreciation?", "No. You update an asset's current value yourself, and each change is kept in its history. Ask your accountant which values to use for tax."],
-  ["What happens when my paid plan ends?", "You move to the Free plan. Nothing is deleted and existing records stay readable, but paid features pause until you renew."],
+  ["Do I have to pay every month?", "No. The full version is a single payment that covers every business you own. There is no subscription and nothing is charged later."],
   ["Who can see my data?", "Only people you invite, within the role you give them. Each business is kept separate."],
 ];
 export default async function Page({ params, searchParams }: { params: Promise<{ bid: string }>; searchParams: Promise<{ ticket?: string; view?: string }> }) {
@@ -30,7 +30,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <PageHeader title="Help Center" description="Answers to common questions, and a way to reach support."><TicketButton bid={bid} /></PageHeader>
       <div className="grid items-start gap-6 grid-cols-1 xl:grid-cols-[1.4fr_1fr]">
         <Card title="Common questions" flush><div className="divide-y border-t">{faq.map(([h, a]) => <details key={h} className="group px-5 py-1"><summary className="cursor-pointer py-3 text-sm font-medium marker:text-muted">{h}</summary><p className="max-w-prose pb-4 text-sm text-muted">{a}</p></details>)}</div></Card>
-        <Card title="Your support tickets" flush>{tickets?.length ? <ul className="divide-y border-t">{tickets.map((t) => <li key={t.id}><Link scroll={false} href={`?view=${t.id}`} className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-slate-50"><span className="min-w-0"><span className="block truncate font-medium">{t.subject}</span><span className="text-xs text-muted">{label(t.category)}, updated {date(t.updated_at)}</span></span><Status value={t.status} /></Link></li>)}</ul> : <EmptyState icon={LifeBuoy} title="No tickets yet">Contact support and the conversation will be kept here.{ctx.has("priority_support") && " Your plan includes priority support."}</EmptyState>}</Card>
+        <Card title="Your support tickets" flush>{tickets?.length ? <ul className="divide-y border-t">{tickets.map((t) => <li key={t.id}><Link scroll={false} href={`?view=${t.id}`} className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-slate-50"><span className="min-w-0"><span className="block truncate font-medium">{t.subject}</span><span className="text-xs text-muted">{label(t.category)}, updated {date(t.updated_at)}</span></span><Status value={t.status} /></Link></li>)}</ul> : <EmptyState icon={LifeBuoy} title="No tickets yet">Contact support and the conversation will be kept here.{ctx.has("priority_support") && " You have priority support."}</EmptyState>}</Card>
       </div>
       {open && <ViewDrawer title={open.subject}><div className="mb-4 flex gap-2"><Status value={open.status} /></div><Conversation id={open.id} messages={messages ?? []} /></ViewDrawer>}
     </>
