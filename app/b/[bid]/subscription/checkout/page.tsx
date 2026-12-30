@@ -37,7 +37,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         </dl>
         <p className="my-5 text-sm text-muted">{upgrade ? `Starts as soon as the payment is confirmed.${extraDays > 0 ? ` The rest of your unused time adds about ${extraDays} more days.` : ""}` : paid_until ? `Adds a month after your current period ends on ${date(paid_until)}.` : "Starts as soon as the payment is confirmed."} This is a single payment. You are not charged again unless you renew.</p>
         <PayButton plan={plan.code} disabled={!ready} />
-        <p className="mt-3 text-center text-xs text-muted">You pay on Midtrans by bank transfer, QRIS, e-wallet or card.{legalReady && <> By paying you agree to the <Link className="underline hover:text-ink" href="/terms" target="_blank">Terms</Link> and <Link className="underline hover:text-ink" href="/refunds" target="_blank">Refund Policy</Link>.</>}</p>
+        <p className="mt-3 text-center text-xs text-muted">You pay on Midtrans by bank transfer, QRIS, e-wallet or card.{legalReady && <> Payments are not refundable. By paying you agree to the <Link className="underline hover:text-ink" href="/terms" target="_blank">Terms</Link> and <Link className="underline hover:text-ink" href="/refunds" target="_blank">Refund Policy</Link>.</>}</p>
       </Card>
     </div>
   );
