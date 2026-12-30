@@ -10,3 +10,9 @@ playwright-report
 .vercel
 supabase/.temp
 supabase/.branches
+
+android/build
+*.jks
+*.keystore
+*.apk
+*.idsig
