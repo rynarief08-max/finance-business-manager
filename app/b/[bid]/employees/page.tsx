@@ -8,7 +8,7 @@ import { InviteButton, MemberButtons, PendingInvite } from "./team";
 export const metadata = { title: "Employees" };
 
 const roles: [string, string][] = [
-  ["Owner", "Everything, including the subscription, employees and business settings."],
+  ["Owner", "Everything, including the purchase, employees and business settings."],
   ["Admin", "Transactions, accounts, categories, customers, suppliers, debts, assets and reports."],
   ["Accountant", "Transactions, debts, assets and reports, and can export records."],
   ["Cashier", "Records income and sees only the entries they made."],
@@ -24,8 +24,8 @@ export default async function Page({ params }: { params: Promise<{ bid: string }
   return (
     <>
       <PageHeader title="Employees" description="Who can see and change this business's records.">{can && <InviteButton bid={bid} custom={custom} />}</PageHeader>
-      {!can && team.length <= 1 ? <Upgrade bid={bid} owner title="Team members are part of the Business plan">Invite employees as admin, accountant, cashier or viewer, each with their own access.</Upgrade>
-        : !can && <Notice tone="warn">Your plan no longer includes team members, so employees cannot open this business. Their access returns when you upgrade.</Notice>}
+      {!can && team.length <= 1 ? <Upgrade bid={bid} owner title="Team members are part of the full version">Invite employees as admin, accountant, cashier or viewer, each with their own access.</Upgrade>
+        : !can && <Notice tone="warn">Team members need the full version, so employees cannot open this business. Their access returns once you buy it.</Notice>}
       {(can || team.length > 1) && <Card flush title="Team"><div className="border-t"><Table label="Team members" head={<><Th>Name</Th><Th>Role</Th><Th>Access</Th><Th className="hidden lg:table-cell">Joined</Th><Th><span className="sr-only">Actions</span></Th></>}>
         {team.map((m) => <tr key={m.id}><Td><span className="font-medium">{m.name || m.email}</span><span className="block text-xs text-muted">{m.email}</span></Td><Td><Badge tone={m.role === "owner" ? "info" : "neutral"}>{label(m.role)}</Badge></Td>
           <Td className="text-muted">{m.modules ? m.modules.map((x) => label(x)).join(", ") : m.role === "cashier" ? "Own income entries" : "All modules for this role"}{m.branch_id && `, ${branches?.find((b) => b.id === m.branch_id)?.name ?? "one"} branch only`}</Td><Td className="hidden whitespace-nowrap lg:table-cell">{date(m.joined_at)}</Td>

@@ -18,8 +18,8 @@ export async function GET(request: NextRequest) {
   if (!user) return text("Log in to download reports.", 401);
   const ctx = await loadContext(q.business ?? "");
   if (!ctx) return text("Business not found.", 404);
-  // Checked by the database: the role must allow exports and the plan must include them.
-  if (!ctx.can("export")) return text("Your role or plan does not include downloads.", 403);
+  // Checked by the database: the role must allow exports and the owner must have the full version.
+  if (!ctx.can("export")) return text("Your role or free account does not include downloads.", 403);
   if (!(await withinLimit(`export:${user.id}`, 40, 600))) return text("Too many downloads. Please wait a few minutes.", 429);
   if (q.format !== "pdf" && q.format !== "xlsx") return text("Choose PDF or Excel.", 400);
   const client = await db();
@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
     } else {
       if (!(q.report in reportTypes)) return text("Report not found.", 404);
       const type = q.report as ReportType, need = needs(type);
-      if (!ctx.can("reports.read") || (need && !ctx.has(need))) return text("Your role or plan does not include this report.", 403);
+      if (!ctx.can("reports.read") || (need && !ctx.has(need))) return text("Your role or free account does not include this report.", 403);
       const branch = ctx.has("branches") && /^[0-9a-f-]{36}$/i.test(q.branch ?? "") ? q.branch : null;
       report = await buildReport(client, ctx, type, { range: reportRange(type, q, ctx.today, resolveRange), basis: q.basis === "cash" || q.basis === "accrual" ? q.basis : ctx.business.accounting_basis, branch });
       if (branch) { const { data } = await client.from("branches").select("name").eq("id", branch).eq("business_id", ctx.bid).maybeSingle(); if (data) report.notes.unshift(`Branch: ${data.name}.`); }

@@ -60,7 +60,7 @@ const tones = {
 };
 const statusTone: Record<string, keyof typeof tones> = {
   paid: "good", active: "good", resolved: "good", accepted: "good", income: "good", overdue: "bad", failed: "bad", suspended: "bad", expense: "neutral", partially_paid: "info", in_progress: "info", open: "warn", unpaid: "warn",
-  pending: "warn", cancelling: "warn", upcoming: "info", transfer: "info", asset_purchase: "warn",
+  pending: "warn", transfer: "info", asset_purchase: "warn",
 };
 export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: keyof typeof tones }) {
   return <span className={cx("inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap", tones[tone])}>{children}</span>;
@@ -75,11 +75,11 @@ export function Notice({ tone = "info", children, action }: { tone?: "info" | "w
   );
 }
 
-/** Shown in place of a feature the plan does not include. */
+/** Shown in place of a feature that needs the full version. */
 export function Upgrade({ bid, owner, title, children }: { bid: string; owner: boolean; title: string; children: ReactNode }) {
   return (
-    <div className="card"><EmptyState icon={Lock} title={title} action={owner ? <LinkButton href={`/b/${bid}/subscription`}>Compare plans</LinkButton> : undefined}>
-      {children}{!owner && " Ask the business owner to upgrade."}
+    <div className="card"><EmptyState icon={Lock} title={title} action={owner ? <LinkButton href={`/b/${bid}/subscription`}>See the full version</LinkButton> : undefined}>
+      {children}{!owner && " Ask the business owner to buy it."}
     </EmptyState></div>
   );
 }

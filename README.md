@@ -44,7 +44,7 @@ npm run dev
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Everything | no |
 | `NEXT_PUBLIC_SITE_URL` | Links in emails and payments | no |
 | `SUPABASE_SECRET_KEY` | Uploads, payments, AI, rate limits, error log | **yes** |
-| `MIDTRANS_SERVER_KEY` | Selling plans | **yes** |
+| `MIDTRANS_SERVER_KEY` | Selling the full version | **yes** |
 | `MIDTRANS_IS_PRODUCTION` | `true` for real payments, otherwise sandbox | no |
 | `ANTHROPIC_API_KEY` | AI assistant | **yes** |
 | `AI_MODEL` | Optional model override | no |
@@ -59,8 +59,9 @@ A feature with a missing key shows a message saying so. `/admin/health` lists wh
 - A transfer writes one credit and one debit and never counts as income or an expense. Asset purchases are their own type. Depreciation is not calculated.
 - Every form sends a one-time key, so a repeated request returns the first result instead of posting twice.
 - Cash basis counts payments on the day money moves. Accrual basis counts invoices and bills on their issue date. The cash flow statement is always built from the ledger.
-- Permissions live in `private.denial()` (migration 2). RLS policies and every function use it: role, modules, branch, plan and suspension.
-- A plan belongs to the business owner and covers all their businesses. Each payment buys one month; nothing is charged automatically. Plans start only when Midtrans itself confirms the payment.
+- Permissions live in `private.denial()` (migration 2). RLS policies and every function use it: role, modules, branch, purchase and suspension.
+- There is one product, the full version. The owner pays once, it covers all their businesses and it does not expire. It opens only when Midtrans itself confirms the payment.
+- `subscription_plans` holds that product (`full`) and the limits of an account that has not bought it (`free`). Set the price and put it on sale in `/admin/product`. The AI limit is per month and keeps costing money after the sale, so choose it with the price in mind.
 
 ## Tests
 

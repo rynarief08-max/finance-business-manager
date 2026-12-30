@@ -17,9 +17,10 @@ begin
 end $$;
 create function t.login(p text) returns void language sql as $$ select set_config('request.jwt.claims', json_build_object('sub', t.id(p), 'role','authenticated')::text, true) $$;
 create function t.bal(p text) returns numeric language sql security definer as $$ select current_balance from public.financial_accounts where id = t.id(p) $$;
--- A paid plan granted by the same function the webhook uses.
-create function t.buy(p_user text, p_plan text) returns text language plpgsql security definer as $$
-declare i public.invoices; begin perform t.login(p_user); i := public.create_subscription_invoice(p_plan);
+-- The full version, granted by the same function the webhook uses.
+update public.subscription_plans set is_active = true where code = 'full';
+create function t.buy(p_user text) returns text language plpgsql security definer as $$
+declare i public.invoices; begin perform t.login(p_user); i := public.create_purchase_invoice();
   return public.apply_invoice_payment(i.order_id,'paid',i.amount,i.order_id||'-e',null,'qris','{}'); end $$;
 
 do $$ declare n text; begin

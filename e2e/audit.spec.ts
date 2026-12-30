@@ -24,8 +24,8 @@ const card = (name: string) => page.locator("main .card").filter({ has: page.get
 
 test.beforeAll(async ({ browser }) => {
   sql("delete from private.rate_limits"); today = sql("select (now() at time zone 'Asia/Jakarta')::date");
-  const owner = await user("boss"); for (const r of ["admin", "accountant", "cashier", "viewer", "branchy"]) await user(r);
-  sql(`insert into subscriptions (user_id, plan_id, price_paid, period_start, period_end) select '${owner}', id, price, now(), now() + interval '30 days' from subscription_plans where code='enterprise'`);
+  sql("update subscription_plans set is_active = true where code='full'"); const owner = await user("boss"); for (const r of ["admin", "accountant", "cashier", "viewer", "branchy"]) await user(r);
+  sql(`insert into subscriptions (user_id, plan_id, price_paid, period_start, period_end) select '${owner}', id, price, now(), null from subscription_plans where code='full'`);
   c = await api(mail("boss"));
   const biz = async (name: string) => { const id = await must(c.rpc("create_business", { p: { name, category: "Services", business_type: "PT" } })); await must(c.from("businesses").update({ onboarding_completed: true }).eq("id", id).select()); return id as string; };
   bid = await biz("Audit Satu"); second = await biz("Audit Dua"); b = `/b/${bid}`;
@@ -179,17 +179,9 @@ test("debt totals include more than 1,000 open invoices", async () => {
   await page.goto(`/b/${second}/reports/receivables`); await expect(page.getByRole("row", { name: /Total outstanding/ })).toContainText("Rp1.500.000");
 });
 
-test("a platform admin's own checkout uses only their own unused time", async () => {
-  const boss = sql(`select id from auth.users where email='${mail("boss")}'`), other = await user("payer");
-  sql(`insert into platform_admins values ('${boss}'); update subscriptions set plan_id=(select id from subscription_plans where code='pro'), price_paid=49000 where user_id='${boss}'`);
-  sql(`insert into subscriptions (user_id, plan_id, price_paid, period_start, period_end) select '${other}', id, 49000, now(), now()+interval '30 days' from subscription_plans where code='pro'`);
-  await page.goto(`${b}/subscription/checkout?plan=business`); await expect(page.locator("main dl")).toContainText(/−Rp4[89]\.\d{3}/); await expect(page.getByText(/more days/)).toHaveCount(0);
-  sql(`delete from platform_admins where user_id='${boss}'; update subscriptions set plan_id=(select id from subscription_plans where code='enterprise'), price_paid=299000 where user_id='${boss}'`);
-});
-
 for (const [width, height] of [[320, 640], [360, 800], [768, 1024], [1024, 768], [1440, 900], [1920, 1080]]) test(`layout fits at ${width}px`, async ({ browser }) => {
   const p = await open(browser, "boss", { viewport: { width, height }, isMobile: width < 1000, hasTouch: width < 1000 }), wide: string[] = [];
-  const paths = ["dashboard", "transactions", "income", "expenses", "accounts", `accounts/${ids.bank}`, "receivables", "receivables?tab=contacts", "payables", "assets", "reports", "reports/profit-loss", "reports/receivables", "reports/consolidated", "ai", "employees", "settings", "settings?tab=categories", "settings?tab=branches", "settings?tab=activity", "subscription", "subscription/checkout?plan=enterprise", "help", "notifications"].map((x) => `${b}/${x}`);
+  const paths = ["dashboard", "transactions", "income", "expenses", "accounts", `accounts/${ids.bank}`, "receivables", "receivables?tab=contacts", "payables", "assets", "reports", "reports/profit-loss", "reports/receivables", "reports/consolidated", "ai", "employees", "settings", "settings?tab=categories", "settings?tab=branches", "settings?tab=activity", "subscription", "help", "notifications"].map((x) => `${b}/${x}`);
   for (const path of [...paths, "/", "/pricing", "/account", "/onboarding?new=1"]) { await p.goto(path); const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); const main = await p.evaluate((w) => document.documentElement.scrollWidth - w, width); if (Math.max(over, main) > 0) wide.push(`${path} +${Math.max(over, main)}px ${await p.evaluate((w) => [...document.querySelectorAll('main *')].filter((x) => x.getBoundingClientRect().right > w).map((x) => x.tagName + '.' + x.className).slice(0, 4).join(' | '), width)}`); }
   for (const [path, button] of [["income", "Add income"], ["transactions", "Transfer"], ["receivables", "Add receivable"], ["assets", "Add asset"], ["employees", "Invite employee"]]) {
     await p.goto(`${b}/${path}`); await p.getByRole("button", { name: button }).first().click(); const d = p.locator("dialog[open]").last(), box = (await d.boundingBox())!;

@@ -133,7 +133,7 @@ export function useAction<T>(onDone?: (data: T) => void | Promise<void>) {
 }
 export function FormError({ error, bid }: { error: { error: string; upgrade?: boolean } | null; bid?: string }) {
   if (!error) return null;
-  return <div role="alert" className="rounded-lg bg-red-50 px-3.5 py-2.5 text-sm text-bad-ink">{error.error}{error.upgrade && bid && <> <Link className="font-medium underline" href={`/b/${bid}/subscription`}>See plans</Link></>}</div>;
+  return <div role="alert" className="rounded-lg bg-red-50 px-3.5 py-2.5 text-sm text-bad-ink">{error.error}{error.upgrade && bid && <> <Link className="font-medium underline" href={`/b/${bid}/subscription`}>See the full version</Link></>}</div>;
 }
 export const formData = (form: HTMLFormElement) => Object.fromEntries([...new FormData(form)].filter(([, v]) => typeof v === "string")) as Record<string, string>;
 

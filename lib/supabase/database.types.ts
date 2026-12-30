@@ -671,14 +671,14 @@ isOneToOne: false
                   ]
                 },"subscriptions": {
                   Row: {
-                    "cancel_at_period_end": boolean,"created_at": string,"id": string,"next_plan_id": string | null,"period_end": string,"period_start": string,"plan_id": string,"price_paid": number,"status": string,"updated_at": string,"user_id": string
+                    "cancel_at_period_end": boolean,"created_at": string,"id": string,"next_plan_id": string | null,"period_end": string | null,"period_start": string,"plan_id": string,"price_paid": number,"status": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cancel_at_period_end"?: boolean,"created_at"?: string,"id"?: string,"next_plan_id"?: string | null,"period_end": string,"period_start": string,"plan_id": string,"price_paid"?: number,"status"?: string,"updated_at"?: string,"user_id": string
+                    "cancel_at_period_end"?: boolean,"created_at"?: string,"id"?: string,"next_plan_id"?: string | null,"period_end"?: string | null,"period_start": string,"plan_id": string,"price_paid"?: number,"status"?: string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "cancel_at_period_end"?: boolean,"created_at"?: string,"id"?: string,"next_plan_id"?: string | null,"period_end"?: string,"period_start"?: string,"plan_id"?: string,"price_paid"?: number,"status"?: string,"updated_at"?: string,"user_id"?: string
+                    "cancel_at_period_end"?: boolean,"created_at"?: string,"id"?: string,"next_plan_id"?: string | null,"period_end"?: string | null,"period_start"?: string,"plan_id"?: string,"price_paid"?: number,"status"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -1074,9 +1074,9 @@ isOneToOne: false
 "admin_set_suspended":
 { Args: { "p_reason": string,"p_suspend": boolean,"p_user": string }; Returns: undefined
                            },
-"admin_subscriptions":
+"admin_purchases":
 { Args: { "p_limit": number,"p_offset": number,"p_state": string }; Returns: {
-              "email": string,"id": string,"period_end": string,"period_start": string,"plan": string,"state": string,"total_count": number
+              "bought_at": string,"email": string,"id": string,"price_paid": number,"product": string,"state": string,"total_count": number
             }[]
                            },
 "admin_tickets":
@@ -1113,8 +1113,8 @@ isOneToOne: false
 "create_demo_workspace":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
-"create_subscription_invoice":
-{ Args: { "p_plan": string }; Returns: {
+"create_purchase_invoice":
+{ Args: Record<PropertyKey, never>; Returns: {
               "amount": number,
 "created_at": string,
 "credit": number,
@@ -1175,7 +1175,7 @@ isOneToOne: false
               "branch_id": string,"email": string,"id": string,"joined_at": string,"modules": (string)[],"name": string,"role": Database["public"]['Enums']["member_role"],"user_id": string
             }[]
                            },
-"my_subscription":
+"my_purchase":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_workspaces":
@@ -1257,9 +1257,6 @@ isOneToOne: false
                            },
 "save_transaction":
 { Args: { "p": Json,"p_business": string,"p_id": string,"p_key"?: string }; Returns: string
-                           },
-"schedule_plan_change":
-{ Args: { "p_plan": string }; Returns: undefined
                            },
 "update_member":
 { Args: { "p_branch": string,"p_id": string,"p_modules": (string)[],"p_role": Database["public"]['Enums']["member_role"] }; Returns: undefined

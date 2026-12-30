@@ -18,13 +18,13 @@ export function TicketStatus({ id, status }: { id: string; status: string }) {
 export function PlanForm({ plan: p }: { plan: Plan }) {
   const { pending, error, run } = useAction<null>(), e = error?.fields, free = p.code === "free";
   return <form className="grid gap-4 grid-cols-1 sm:grid-cols-2" onSubmit={(ev) => { ev.preventDefault(); const d = formData(ev.currentTarget); run(() => updatePlan(p.id, d)); }}>
-    <Field label="Name" error={e?.name}><input className="field" name="name" required defaultValue={p.name} /></Field>
-    {free ? <input type="hidden" name="price" value="0" /> : <Field label="Price per month" error={e?.price}><MoneyInput name="price" defaultValue={p.price} required /></Field>}
+    <Field label={free ? "Label" : "Name"} error={e?.name}><input className="field" name="name" required defaultValue={p.name} /></Field>
+    {free ? <input type="hidden" name="price" value="0" /> : <Field label="Price, paid once" error={e?.price}><MoneyInput name="price" defaultValue={p.price} required /></Field>}
     <Field label="Description" className="sm:col-span-2" error={e?.description}><input className="field" name="description" maxLength={200} defaultValue={p.description} /></Field>
     <Field label="Businesses" hint="Empty means unlimited." error={e?.max_businesses}><input className="field num" name="max_businesses" inputMode="numeric" defaultValue={p.max_businesses ?? ""} /></Field>
     <Field label="Transactions per month" hint="Empty means unlimited." error={e?.max_transactions_per_month}><input className="field num" name="max_transactions_per_month" inputMode="numeric" defaultValue={p.max_transactions_per_month ?? ""} /></Field>
     <Field label="AI questions per month" error={e?.ai_monthly_quota}><input className="field num" name="ai_monthly_quota" inputMode="numeric" defaultValue={p.ai_monthly_quota} /></Field>
     {!free && <Field label="Sales"><select className="field" name="is_active" defaultValue={String(p.is_active)}><option value="true">For sale</option><option value="false">Not for sale</option></select></Field>}
-    <div className="space-y-3 sm:col-span-2">{!e && <FormError error={error} />}<SubmitButton size="sm" pending={pending}>Save {p.name}</SubmitButton></div>
+    <div className="space-y-3 sm:col-span-2">{!e && <FormError error={error} />}<SubmitButton size="sm" pending={pending}>{free ? "Save free limits" : "Save full version"}</SubmitButton></div>
   </form>;
 }
