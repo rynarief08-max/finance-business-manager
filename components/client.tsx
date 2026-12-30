@@ -98,7 +98,7 @@ export function MoneyInput({ name, defaultValue, currency = "IDR", allowNegative
     <span className="relative block">
       <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted">{currency === "IDR" ? "Rp" : currency}</span>
       <input {...rest} type="text" inputMode={allowNegative ? "text" : "decimal"} autoComplete="off" value={show(raw)}
-        onChange={(e) => { const v = e.target.value.replace(/\./g, "").replace(",", ".").replace(allowNegative ? /[^\d.-]/g : /[^\d.]/g, "").slice(0, 16); setRaw(v); onValue?.(Number(v) || 0); }}
+        onChange={(e) => { const t = e.target.value, v = (t.split(",").length > 2 ? t.replace(/,/g, "") : t).replace(/\./g, "").replace(",", ".").replace(allowNegative ? /[^\d.-]/g : /[^\d.]/g, "").replace(/(\.\d\d)\d+$/, "$1").slice(0, 16); setRaw(v); onValue?.(Number(v) || 0); }}
         className={cx("field num", currency === "IDR" ? "pl-10" : "pl-13")} />
       <input type="hidden" name={name} value={raw} />
     </span>

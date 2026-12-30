@@ -13,7 +13,7 @@ export function BusinessForm({ business: b, currencyLocked }: { business: Tables
   return (
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); const d = formData(e.currentTarget); run(() => updateBusiness(b.id, d)); }}>
       <BusinessFields v={b} errors={error?.fields} currencyLocked={currencyLocked} />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
         <Field label="Business email" optional error={error?.fields?.email}><input className="field" type="email" name="email" defaultValue={b.email ?? ""} /></Field>
         <Field label="Tax number (NPWP)" optional error={error?.fields?.tax_id}><input className="field" name="tax_id" maxLength={40} defaultValue={b.tax_id ?? ""} /></Field>
         <Field label="Accounting basis" hint="The default for your dashboard and reports. Cash counts money when it moves; accrual counts invoices and bills on their date."><select className="field" name="accounting_basis" defaultValue={b.accounting_basis}><option value="cash">Cash basis</option><option value="accrual">Accrual basis</option></select></Field>

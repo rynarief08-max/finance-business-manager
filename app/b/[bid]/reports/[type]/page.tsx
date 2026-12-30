@@ -4,12 +4,12 @@ import { ArrowLeft, Download } from "lucide-react";
 import { FilterSelect, RangePicker } from "@/components/filters";
 import { BasisPicker, MonthPicker, PrintButton, YearPicker } from "@/components/report-controls";
 import { ReportView } from "@/components/report-view";
-import { Card, LinkButton, PageHeader, Table, Td, Th, Upgrade } from "@/components/ui";
+import { Card, LinkButton, Notice, PageHeader, Table, Td, Th, Upgrade } from "@/components/ui";
 import { getContext, type Context } from "@/lib/context";
 import { publicFile } from "@/lib/env";
 import { date, money } from "@/lib/format";
 import { resolveRange } from "@/lib/range";
-import { basisLabel, buildReport, needs, periodText, reportRange, reportTypes, usesBasis, type ReportType } from "@/lib/reports/build";
+import { TooManyRows, basisLabel, buildReport, needs, periodText, reportRange, reportTypes, usesBasis, type ReportType } from "@/lib/reports/build";
 import type { Basis } from "@/lib/reports/types";
 import { db } from "@/lib/supabase/server";
 
@@ -28,7 +28,8 @@ export default async function Page({ params, searchParams }: Props) {
   const client = await db(), range = reportRange(type, q, ctx.today, resolveRange);
   const branches = ctx.has("branches") && !["cash-flow", "receivables", "payables", "assets", "analytics"].includes(type) ? (await client.from("branches").select("id,name").eq("business_id", bid).order("name")).data ?? [] : [];
   const branch = branches.find((b) => b.id === q.branch);
-  const report = await buildReport(client, ctx, type, { range, basis, branch: branch?.id });
+  const report = await buildReport(client, ctx, type, { range, basis, branch: branch?.id }).catch((e) => { if (e instanceof TooManyRows) return e.message; throw e; });
+  if (typeof report === "string") return <>{back}<PageHeader title={info.name}><RangePicker value={range.preset} from={range.from} to={range.to} /></PageHeader><Notice tone="warn">{report}</Notice></>;
   if (branch) report.notes.unshift(`Branch: ${branch.name}.`);
   const query = new URLSearchParams({ business: bid, report: type, basis, ...(branch ? { branch: branch.id } : {}), ...(type === "monthly" ? { month: range.from.slice(0, 7) } : type === "annual" ? { year: range.from.slice(0, 4) } : { range: "custom", from: range.from, to: range.to }) });
   return (

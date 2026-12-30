@@ -9,7 +9,7 @@ type Values = { name?: string; category?: string; business_type?: string; addres
 export function BusinessFields({ v = {}, errors, currencyLocked }: { v?: Values; errors?: Record<string, string>; currencyLocked?: boolean }) {
   const withCurrent = (list: string[], cur?: string) => (cur && !list.includes(cur) ? [cur, ...list] : list);
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
       <Field label="Business name" error={errors?.name} className="sm:col-span-2"><input className="field" name="name" required maxLength={120} defaultValue={v.name} autoComplete="organization" /></Field>
       <Field label="Business category" error={errors?.category}><select className="field" name="category" required defaultValue={v.category ?? ""}><option value="" disabled>Choose one</option>{withCurrent(categories, v.category).map((c) => <option key={c}>{c}</option>)}</select></Field>
       <Field label="Business type" error={errors?.business_type}><select className="field" name="business_type" required defaultValue={v.business_type ?? ""}><option value="" disabled>Choose one</option>{withCurrent(types, v.business_type).map((c) => <option key={c}>{c}</option>)}</select></Field>

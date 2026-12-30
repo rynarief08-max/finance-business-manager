@@ -151,7 +151,7 @@ function FirstStep({ bid, accounts, categories, currency, today }: Props) {
       </div>
       <Field label="Amount" error={error?.fields?.amount}><MoneyInput name="amount" currency={currency} required placeholder="0" /></Field>
       <Field label="Description" error={error?.fields?.description}><input className="field" name="description" required maxLength={300} placeholder={type === "income" ? "Sold 3 shirts" : "Shop electricity"} /></Field>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-3">
         <Field label="Category"><select className="field" name="category_id" defaultValue={categories.find((c) => c.is_active && c.name === (type === "income" ? "Product Sales" : "Operational Costs"))?.id}>{categories.filter((c) => c.kind === type && c.is_active).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
         <Field label="Account"><select className="field" name="account_id">{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
         <Field label="Date"><input className="field" name="transaction_date" type="date" required max={today} defaultValue={today} /></Field>

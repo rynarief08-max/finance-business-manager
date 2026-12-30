@@ -10,14 +10,16 @@ import { Card, Detail, EmptyState, PageHeader, Table, Td, Th } from "@/component
 import { getContext, type Context } from "@/lib/context";
 import { date, label, money } from "@/lib/format";
 import { formOptions } from "@/lib/options";
+import { allRows } from "@/lib/reports/build";
 import { db } from "@/lib/supabase/server";
 export const metadata = { title: "Assets" };
 const catName = (c: string) => (c === "other" ? "Other assets" : label(c));
 
 export default async function Page({ params, searchParams }: { params: Promise<{ bid: string }>; searchParams: Promise<Record<string, string>> }) {
   const ctx = await getContext((await params).bid, "assets.read"), q = await searchParams, cur = ctx.business.currency, base = `/b/${ctx.bid}/assets`;
-  const [{ data }, options] = await Promise.all([(await db()).from("assets").select("*").eq("business_id", ctx.bid).order("purchase_date", { ascending: false }), formOptions(ctx)]);
-  const all = data ?? [], write = ctx.can("assets.write");
+  const client = await db();
+  const [all, options] = await Promise.all([allRows((a, b) => client.from("assets").select("*").eq("business_id", ctx.bid).order("purchase_date", { ascending: false }).order("id").range(a, b)), formOptions(ctx)]);
+  const write = ctx.can("assets.write");
   const rows = all.filter((a) => (!q.category || a.category === q.category) && (!q.q || a.name.toLowerCase().includes(q.q.toLowerCase())));
   const total = all.reduce((s, a) => s + a.current_value, 0), cost = all.reduce((s, a) => s + a.purchase_price, 0);
   const by = Object.entries(Object.groupBy(all, (a) => a.category)).map(([k, v]) => ({ name: catName(k), amount: v!.reduce((s, a) => s + a.current_value, 0) })).sort((a, b) => b.amount - a.amount);
@@ -25,7 +27,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   return (
     <>
       <PageHeader title="Assets" description="What your business owns. Kept apart from day-to-day expenses.">{write && <AssetButton options={options} />}</PageHeader>
-      {all.length > 0 && <div className="mb-6 grid gap-4 lg:grid-cols-3"><div className="card p-5"><p className="text-sm text-muted">Total asset value</p><p className="num mt-1 text-2xl font-semibold">{money(total, cur)}</p><p className="mt-2 text-xs text-muted">Bought for {money(cost, cur)}. Values are your own estimates; depreciation is not calculated.</p></div><div className="card p-5 lg:col-span-2"><ShareBars rows={by} currency={cur} /></div></div>}
+      {all.length > 0 && <div className="mb-6 grid gap-4 grid-cols-1 lg:grid-cols-3"><div className="card p-5"><p className="text-sm text-muted">Total asset value</p><p className="num mt-1 text-2xl font-semibold">{money(total, cur)}</p><p className="mt-2 text-xs text-muted">Bought for {money(cost, cur)}. Values are your own estimates; depreciation is not calculated.</p></div><div className="card p-5 lg:col-span-2"><ShareBars rows={by} currency={cur} /></div></div>}
       <Card flush>
         {all.length > 0 && <div className="flex flex-wrap gap-2 border-b p-4"><SearchBox placeholder="Search assets" /><FilterSelect name="category" label="Category" all="All categories" options={["equipment", "vehicles", "furniture", "electronics", "buildings", "other"].map((c) => ({ value: c, label: catName(c) }))} /><ClearFilters keys={["q", "category"]} /></div>}
         {rows.length ? <Table label="Assets" head={<><Th>Asset</Th><Th className="hidden md:table-cell">Category</Th><Th className="hidden sm:table-cell">Purchased</Th><Th className="hidden lg:table-cell">Condition</Th><Th className="hidden text-right md:table-cell">Purchase price</Th><Th className="text-right">Current value</Th></>}>

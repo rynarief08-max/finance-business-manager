@@ -28,7 +28,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   return (
     <>
       <PageHeader title="Help Center" description="Answers to common questions, and a way to reach support."><TicketButton bid={bid} /></PageHeader>
-      <div className="grid items-start gap-6 xl:grid-cols-[1.4fr_1fr]">
+      <div className="grid items-start gap-6 grid-cols-1 xl:grid-cols-[1.4fr_1fr]">
         <Card title="Common questions" flush><div className="divide-y border-t">{faq.map(([h, a]) => <details key={h} className="group px-5 py-1"><summary className="cursor-pointer py-3 text-sm font-medium marker:text-muted">{h}</summary><p className="max-w-prose pb-4 text-sm text-muted">{a}</p></details>)}</div></Card>
         <Card title="Your support tickets" flush>{tickets?.length ? <ul className="divide-y border-t">{tickets.map((t) => <li key={t.id}><Link scroll={false} href={`?view=${t.id}`} className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-slate-50"><span className="min-w-0"><span className="block truncate font-medium">{t.subject}</span><span className="text-xs text-muted">{label(t.category)}, updated {date(t.updated_at)}</span></span><Status value={t.status} /></Link></li>)}</ul> : <EmptyState icon={LifeBuoy} title="No tickets yet">Contact support and the conversation will be kept here.{ctx.has("priority_support") && " Your plan includes priority support."}</EmptyState>}</Card>
       </div>

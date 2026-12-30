@@ -42,11 +42,12 @@ const basisNote = (b: Basis) => (b === "cash" ? "Cash basis: income and expenses
 const exclusions = "Transfers, opening balances and asset purchases are not income or expenses. Depreciation is not calculated.";
 export const periodText = (r: { from: string; to: string }) => (r.from === r.to ? date(r.from) : `${date(r.from)} – ${date(r.to)}`);
 
-/** Reads every page, because PostgREST caps a single response at 1,000 rows. */
-export async function allRows<R>(page: (from: number, to: number) => PromiseLike<{ data: R[] | null; error: { message: string } | null }>, cap = 20000) {
+export class TooManyRows extends Error { message = "This period has too many entries for one report. Choose a shorter period."; }
+/** Reads every page, because PostgREST caps a single response at 1,000 rows. Stops with an error rather than return a partial list whose totals would be wrong. */
+export async function allRows<R>(page: (from: number, to: number) => PromiseLike<{ data: R[] | null; error: { message: string } | null }>, cap = 50000) {
   const out: R[] = [];
-  for (let i = 0; i < cap; i += 1000) { const rows = must(await page(i, i + 999)); out.push(...rows); if (rows.length < 1000) break; }
-  return out;
+  for (let i = 0; i < cap; i += 1000) { const rows = must(await page(i, i + 999)); out.push(...rows); if (rows.length < 1000) return out; }
+  throw new TooManyRows();
 }
 
 export async function buildReport(client: Client, ctx: Context, type: ReportType, { range, basis, branch }: Params): Promise<Report> {
@@ -105,7 +106,7 @@ export async function buildReport(client: Client, ctx: Context, type: ReportType
       ] });
     }
     case "receivables": case "payables": {
-      const ar = type === "receivables", list = must(await client.rpc("report_outstanding", { p_business, p_kind: ar ? "receivable" : "payable", p_from: range.from, p_to: range.to }));
+      const ar = type === "receivables", list = await allRows((a, b) => client.rpc("report_outstanding", { p_business, p_kind: ar ? "receivable" : "payable", p_from: range.from, p_to: range.to }).order("due_date").order("id").range(a, b));
       const open = list.filter((r) => r.remaining > 0), bucket = (a: number, b: number) => open.filter((r) => r.days_overdue >= a && r.days_overdue <= b).reduce((s, r) => s + r.remaining, 0), sum = open.reduce((s, r) => s + r.remaining, 0);
       return report({ period: `As of ${date(range.to)}`, notes: [`Includes everything still open on ${date(range.to)}, plus what was issued from ${date(range.from)} onwards.`, "These amounts are not cash until a payment is recorded."], sections: [
         { title: "By age", columns: [T("Age"), M("Remaining"), P("Share")], rows: [...([["Not yet due", 0, 0], ["1–30 days late", 1, 30], ["31–60 days late", 31, 60], ["61–90 days late", 61, 90], ["More than 90 days late", 91, 1e9]] as const).map(([n, a, b]): Row => ({ cells: [n, bucket(a, b), sum ? bucket(a, b) / sum : null] })), { kind: "total", cells: ["Total outstanding", sum, null] }] },
@@ -113,7 +114,7 @@ export async function buildReport(client: Client, ctx: Context, type: ReportType
       ] });
     }
     case "assets": {
-      const list = must(await client.from("assets").select("name,category,purchase_date,purchase_price,current_value,condition").eq("business_id", p_business).order("category").order("name"));
+      const list = await allRows((a, b) => client.from("assets").select("name,category,purchase_date,purchase_price,current_value,condition").eq("business_id", p_business).order("category").order("name").order("id").range(a, b));
       return report({ period: `As of ${date(ctx.today)}`, notes: ["Current values are estimates entered by your team. Depreciation is not calculated."], sections: [{ empty: "No assets recorded.", columns: [T("Asset"), T("Category"), T("Purchased"), T("Condition"), M("Purchase price"), M("Current value"), M("Difference")], rows: list.length ? [...list.map((a): Row => ({ cells: [a.name, a.category === "other" ? "Other assets" : label(a.category), date(a.purchase_date), label(a.condition), a.purchase_price, a.current_value, a.current_value - a.purchase_price] })), { kind: "total", cells: ["Total", null, null, null, list.reduce((s, a) => s + a.purchase_price, 0), list.reduce((s, a) => s + a.current_value, 0), list.reduce((s, a) => s + a.current_value - a.purchase_price, 0)] }] : [] }] });
     }
     case "monthly": {
@@ -121,7 +122,7 @@ export async function buildReport(client: Client, ctx: Context, type: ReportType
       const [now, before, chart, cash] = await Promise.all([cats(range.from, range.to), cats(s.prev_from, s.prev_to), profitChart(), client.rpc("report_cash_flow", { p_business, p_from: range.from, p_to: range.to })]);
       const f = must(cash) as unknown as CashFlow, net = s.income - s.expense, prev = s.prev_income - s.prev_expense;
       const row = (n: string, a: number, b: number, kind?: Row["kind"]): Row => ({ kind, cells: [n, a, b, change(a, b)] });
-      return report({ period: monthName(range.from), chart, notes: [basisNote(basis), exclusions, `Compared with ${periodText({ from: s.prev_from, to: s.prev_to })}.`], sections: [
+      return report({ period: monthName(range.from), chart, notes: [basisNote(basis), exclusions, ...(branch ? ["Cash figures cover the whole business, because accounts are not split by branch."] : []), `Compared with ${periodText({ from: s.prev_from, to: s.prev_to })}.`], sections: [
         { title: "Profit", columns: [T(""), M("This month"), M("Month before"), P("Change")], rows: [row("Income", s.income, s.prev_income), row("Expenses", s.expense, s.prev_expense), row("Net profit", net, prev, "total")] },
         { title: "Cash (actual movements)", columns: [T(""), M("Amount")], rows: [{ cells: ["Opening cash balance", f.opening] }, { cells: ["Net change", f.closing - f.opening] }, { kind: "total", cells: ["Closing cash balance", f.closing] }] },
         { title: "Largest expenses", empty: "No expenses.", columns: [T("Category"), M("This month"), M("Month before"), P("Change")], rows: merge(now, before, "expense").slice(0, 8).map((c) => row(c.name, c.a, c.b)) },

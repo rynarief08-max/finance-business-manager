@@ -16,7 +16,7 @@ export function ContactButton({ kind, bid, contact }: { kind: "customers" | "sup
       <Dialog open={open} onClose={() => setOpen(false)} title={contact ? `Edit ${one}` : `Add ${one}`}>
         <form className="space-y-4 text-left whitespace-normal" onSubmit={(e) => { e.preventDefault(); const d = formData(e.currentTarget); run(() => saveContact(kind, bid, contact?.id ?? null, d)); }}>
           <Field label="Name" error={error?.fields?.name}><input className="field" name="name" required maxLength={120} defaultValue={contact?.name} autoFocus /></Field>
-          <div className="grid gap-4 sm:grid-cols-2"><Field label="Phone" optional><input className="field" name="phone" type="tel" maxLength={30} defaultValue={contact?.phone ?? ""} /></Field><Field label="Email" optional error={error?.fields?.email}><input className="field" name="email" type="email" maxLength={200} defaultValue={contact?.email ?? ""} /></Field></div>
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2"><Field label="Phone" optional><input className="field" name="phone" type="tel" maxLength={30} defaultValue={contact?.phone ?? ""} /></Field><Field label="Email" optional error={error?.fields?.email}><input className="field" name="email" type="email" maxLength={200} defaultValue={contact?.email ?? ""} /></Field></div>
           <Field label="Address" optional><textarea className="field" name="address" rows={2} maxLength={500} defaultValue={contact?.address ?? ""} /></Field>
           <Field label="Notes" optional><textarea className="field" name="notes" rows={2} maxLength={2000} defaultValue={contact?.notes ?? ""} /></Field>
           {!error?.fields && <FormError error={error} />}

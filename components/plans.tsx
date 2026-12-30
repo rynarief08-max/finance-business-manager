@@ -6,7 +6,7 @@ import { cx } from "./ui";
 
 export function PlanCards({ plans, current, action }: { plans: Plan[]; current?: string; action: (p: Plan) => ReactNode }) {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <ul className="grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
       {plans.map((p) => (
         <li key={p.id} className={cx("card flex flex-col p-5", current === p.code && "border-brand outline-1 outline-brand")}>
           <h3 className="font-semibold">{p.name}{current === p.code && <span className="ml-2 text-xs font-medium text-brand">Your plan</span>}</h3><p className="mt-1 min-h-10 text-sm text-muted">{p.description}</p>

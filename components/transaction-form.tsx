@@ -7,8 +7,14 @@ import type { FormOptions } from "@/lib/options";
 import { Dialog, Field, FormError, MoneyInput, SubmitButton, formData, useAction, useToast } from "./client";
 import { Button } from "./ui";
 
-export type Entry = { id: string; type: string; transaction_date: string; category_id: string | null; description: string; amount: number; payment_method: string; account_id: string; to_account_id: string | null; party_name: string | null; reference: string | null; notes: string | null; branch_id: string | null };
+export type Entry = { id: string; type: string; transaction_date: string; category_id: string | null; description: string; amount: number; payment_method: string; account_id: string; to_account_id: string | null; party_name: string | null; reference: string | null; notes: string | null; branch_id: string | null; account_name?: string | null; to_account_name?: string | null; branch_name?: string | null };
 type Kind = "income" | "expense" | "transfer";
+
+/** Keeps the entry's branch when it is closed, or when the plan no longer shows branches. */
+export function BranchField({ branches, id, name }: { branches: { id: string; name: string }[]; id?: string | null; name?: string | null }) {
+  if (!branches.length) return id ? <input type="hidden" name="branch_id" value={id} /> : null;
+  return <Field label="Branch" optional><select className="field" name="branch_id" defaultValue={id ?? ""}><option value="">No branch</option>{id && !branches.some((b) => b.id === id) && <option value={id}>{name ?? "Current branch"} (closed)</option>}{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>;
+}
 
 export async function upload(kind: "transaction" | "asset" | "avatar" | "logo", id: string, file: File): Promise<string | null> {
   const body = new FormData(); body.set("kind", kind); body.set("id", id); body.set("file", file);
@@ -47,19 +53,21 @@ function Form({ kind, options: o, entry, from, close }: { kind: Kind; options: F
   if (!o.accounts.length) return <p className="text-sm text-muted">Add a cash account first, so there is somewhere to record the money.</p>;
   if (transfer && o.accounts.length < 2) return <p className="text-sm text-muted">Transfers need at least two active accounts.</p>;
   const fe = error?.fields;
+  // An archived account stays selected while editing; the server then explains that it must be restored first.
+  const accounts = (id?: string | null, name?: string | null) => (id && !o.accounts.some((a) => a.id === id) ? [{ id, name: `${name ?? "Account"} (archived)` }, ...o.accounts] : o.accounts);
   return (
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); const d = formData(e.currentTarget); run(() => saveTransaction(o.bid, entry?.id ?? null, { ...d, type: kind }, key.current)); }}>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
         <Field label="Amount" error={fe?.amount}><MoneyInput name="amount" currency={o.currency} defaultValue={entry?.amount} required placeholder="0" autoFocus /></Field>
         <Field label="Date" error={fe?.transaction_date}><input className="field" type="date" name="transaction_date" required max={o.today} defaultValue={entry?.transaction_date ?? o.today} /></Field>
         <Field label="Description" error={fe?.description} className="sm:col-span-2"><input className="field" name="description" required maxLength={300} defaultValue={entry?.description ?? (transfer ? "Transfer between accounts" : "")} /></Field>
         {!transfer && <Field label="Category" error={fe?.category_id}><select className="field" name="category_id" required defaultValue={entry?.category_id ?? ""}><option value="" disabled>Choose one</option>{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>}
-        <Field label={transfer ? "From account" : "Cash account"} error={fe?.account_id}><select className="field" name="account_id" required defaultValue={entry?.account_id ?? from ?? o.accounts[0].id}>{o.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
-        {transfer && <Field label="To account" error={fe?.to_account_id}><select className="field" name="to_account_id" required defaultValue={entry?.to_account_id ?? ""}><option value="" disabled>Choose one</option>{o.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>}
+        <Field label={transfer ? "From account" : "Cash account"} error={fe?.account_id}><select className="field" name="account_id" required defaultValue={entry?.account_id ?? from ?? o.accounts[0].id}>{accounts(entry?.account_id, entry?.account_name).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
+        {transfer && <Field label="To account" error={fe?.to_account_id}><select className="field" name="to_account_id" required defaultValue={entry?.to_account_id ?? ""}><option value="" disabled>Choose one</option>{accounts(entry?.to_account_id, entry?.to_account_name).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>}
         <Field label="Payment method"><select className="field" name="payment_method" defaultValue={entry?.payment_method ?? (transfer ? "bank_transfer" : "cash")}>{paymentMethods.map((m) => <option key={m} value={m}>{label(m)}</option>)}</select></Field>
         {!transfer && <Field label={kind === "income" ? "Customer" : "Supplier"} optional><input className="field" name="party_name" list={`${kind}-parties`} maxLength={120} defaultValue={entry?.party_name ?? ""} /><datalist id={`${kind}-parties`}>{(kind === "income" ? o.customers : o.suppliers).map((n) => <option key={n} value={n} />)}</datalist></Field>}
         <Field label="Reference number" optional><input className="field" name="reference" maxLength={80} defaultValue={entry?.reference ?? ""} /></Field>
-        {o.branches.length > 0 && !transfer && <Field label="Branch" optional><select className="field" name="branch_id" defaultValue={entry?.branch_id ?? ""}><option value="">No branch</option>{o.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>}
+        <BranchField branches={transfer ? [] : o.branches} id={entry?.branch_id} name={entry?.branch_name} />
         <Field label="Notes" optional className="sm:col-span-2"><textarea className="field" name="notes" rows={2} maxLength={2000} defaultValue={entry?.notes ?? ""} /></Field>
         <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-dashed border-slate-300 px-3 text-sm text-muted hover:border-brand has-focus-visible:outline-2 has-focus-visible:outline-brand sm:col-span-2">
           <Paperclip className="size-4 shrink-0" aria-hidden /><span className="truncate">{fileName || "Attach a receipt (JPG, PNG, WebP or PDF, up to 4 MB)"}</span>

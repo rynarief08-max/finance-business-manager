@@ -12,14 +12,15 @@ export const metadata = { title: "Checkout" };
 
 export default async function Page({ params, searchParams }: { params: Promise<{ bid: string }>; searchParams: Promise<{ plan?: string }> }) {
   const { bid } = await params, { plan: code } = await searchParams;
-  await getContext(bid, "billing.manage");
+  const ctx = await getContext(bid, "billing.manage");
   const client = await db();
-  const [{ data: plan }, { data: mine }, { data: periods }] = await Promise.all([client.from("subscription_plans").select("*").eq("code", code ?? "").eq("is_active", true).gt("price", 0).maybeSingle(), client.rpc("my_subscription"), client.from("subscriptions").select("price_paid,period_start,period_end").eq("status", "active").gt("period_end", new Date().toISOString())]);
+  const [{ data: plan }, { data: mine }, { data: periods }] = await Promise.all([client.from("subscription_plans").select("*").eq("code", code ?? "").eq("is_active", true).gt("price", 0).maybeSingle(), client.rpc("my_subscription"), client.from("subscriptions").select("price_paid,period_start,period_end").eq("user_id", ctx.business.owner_id).eq("status", "active").gt("period_end", new Date().toISOString())]);
   if (!plan) redirect(`/b/${bid}/subscription`);
   const { plan: now, paid_until } = mine as unknown as { plan: Plan; paid_until: string | null };
   const upgrade = now.price > 0 && plan.price > now.price, t = Date.now();
   // A preview; the database works out the exact credit when the invoice is made.
-  const credit = upgrade ? Math.min(plan.price - 1000, Math.floor((periods ?? []).reduce((s, p) => { const a = Date.parse(p.period_start), b = Date.parse(p.period_end); return s + (p.price_paid * (b - Math.max(t, a))) / (b - a); }, 0))) : 0;
+  const unused = upgrade ? Math.floor((periods ?? []).reduce((s, p) => { const a = Date.parse(p.period_start), b = Date.parse(p.period_end); return s + (p.price_paid * (b - Math.max(t, a))) / (b - a); }, 0)) : 0;
+  const credit = Math.min(plan.price - 1000, unused), extraDays = Math.floor(((unused - credit) / plan.price) * 30);
   const ready = paymentsReady();
   return (
     <div className="mx-auto max-w-xl">
@@ -33,7 +34,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           {credit > 0 && <div className="flex justify-between py-3"><dt>Unused time on {now.name}</dt><dd className="num">−{money(credit)}</dd></div>}
           <div className="flex justify-between py-3 text-base font-semibold"><dt>Total today</dt><dd className="num">{money(plan.price - credit)}</dd></div>
         </dl>
-        <p className="my-5 text-sm text-muted">{upgrade ? "Starts as soon as the payment is confirmed." : paid_until ? `Adds a month after your current period ends on ${date(paid_until)}.` : "Starts as soon as the payment is confirmed."} This is a single payment. You are not charged again unless you renew.</p>
+        <p className="my-5 text-sm text-muted">{upgrade ? `Starts as soon as the payment is confirmed.${extraDays > 0 ? ` The rest of your unused time adds about ${extraDays} more days.` : ""}` : paid_until ? `Adds a month after your current period ends on ${date(paid_until)}.` : "Starts as soon as the payment is confirmed."} This is a single payment. You are not charged again unless you renew.</p>
         <PayButton plan={plan.code} disabled={!ready} />
         <p className="mt-3 text-center text-xs text-muted">You pay on Midtrans by bank transfer, QRIS, e-wallet or card.</p>
       </Card>

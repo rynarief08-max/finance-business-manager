@@ -76,4 +76,4 @@ npm run test:db
 npm run build && npm run test:e2e -- --trace off
 ```
 
-The database tests check calculations, permissions and billing. The browser tests cover the main user journeys against local Supabase, with local stand-ins for Midtrans and the AI provider. They refuse to run against a remote project.
+The database tests check calculations, permissions and billing. The browser tests cover the main user journeys, plus an audit of every link, button, role, download and screen size, against local Supabase, with local stand-ins for Midtrans and the AI provider. They refuse to run against a remote project.

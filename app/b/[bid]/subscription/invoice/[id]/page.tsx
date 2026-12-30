@@ -11,7 +11,7 @@ export const metadata = { title: "Invoice" };
 export default async function Page({ params }: { params: Promise<{ bid: string; id: string }> }) {
   const { bid, id } = await params;
   const ctx = await getContext(bid, "billing.manage");
-  const { data: i } = await (await db()).from("invoices").select("*, subscription_plans(name), profiles(full_name,email), subscriptions(period_start,period_end)").eq("id", id).maybeSingle();
+  const { data: i } = await (await db()).from("invoices").select("*, subscription_plans(name), profiles(full_name,email), subscriptions(period_start,period_end)").eq("id", id).eq("user_id", ctx.business.owner_id).maybeSingle();
   if (!i) notFound();
   const stale = i.status === "pending" && new Date(i.expires_at) < new Date();
   return (
