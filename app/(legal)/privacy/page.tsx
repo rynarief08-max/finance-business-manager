@@ -9,12 +9,12 @@ export default function Page() {
         <><strong>Akun:</strong> nama, email, kata sandi dalam bentuk teracak, serta nomor telepon dan foto profil jika Anda mengisinya.</>,
         <><strong>Bisnis:</strong> nama, alamat, telepon, logo, dan anggota tim beserta hak aksesnya.</>,
         <><strong>Catatan keuangan:</strong> transaksi, rekening, utang, piutang, aset, data pelanggan dan pemasok, serta bukti yang Anda unggah.</>,
-        <><strong>Langganan:</strong> paket, invoice, status, dan jenis pembayaran. Nomor kartu dan PIN Anda hanya dimasukkan di halaman Midtrans dan tidak kami terima.</>,
+        <><strong>Pembelian:</strong> invoice, status, dan jenis pembayaran. Nomor kartu dan PIN Anda hanya dimasukkan di halaman Midtrans dan tidak kami terima.</>,
         <><strong>Bantuan dan asisten AI:</strong> isi tiket, pertanyaan, dan jawaban.</>,
         <><strong>Teknis:</strong> log aktivitas, catatan galat, dan alamat IP untuk membatasi percobaan login serta menjaga keamanan.</>,
       ]} /><p>Untuk data pelanggan, pemasok, dan karyawan yang Anda masukkan, Anda yang menentukan tujuannya dan kami memprosesnya atas nama Anda.</p></Part>
       <Part title="2. Tujuan dan dasar pemrosesan"><List items={[
-        "Menjalankan akun, pembukuan, laporan, dan paket Anda, sebagai pelaksanaan perjanjian dengan Anda.",
+        "Menjalankan akun, pembukuan, laporan, dan pembelian Anda, sebagai pelaksanaan perjanjian dengan Anda.",
         "Mengirim email verifikasi, reset kata sandi, dan undangan tim, serta pengingat di dalam aplikasi, sebagai bagian dari layanan yang Anda minta.",
         "Mencegah penyalahgunaan dan memperbaiki gangguan, atas dasar kepentingan yang sah untuk menjaga keamanan layanan.",
         "Menyimpan bukti pembayaran, untuk memenuhi kewajiban hukum.",
@@ -27,7 +27,7 @@ export default function Page() {
         <><strong>Anthropic:</strong> asisten AI, hanya saat Anda memakainya. Kami mengirim pertanyaan Anda, percakapan terakhir, nama dan kategori bisnis, serta angka yang diperlukan untuk menjawab. Nama pelanggan atau pemasok bisa ikut terkirim jika Anda bertanya tentang utang atau piutang.</>,
         <><strong>Resend:</strong> email undangan tim, jika fitur itu aktif.</>,
       ]} /><p>Server aplikasi berada di Singapura, dan sebagian penyedia memproses data di negara lain. Kami memilih penyedia yang menerapkan pelindungan data dan mengikat mereka lewat perjanjian layanan mereka.</p><p>Selain itu, kami hanya membuka data jika diwajibkan hukum atau jika Anda memintanya.</p></Part>
-      <Part title="4. Siapa yang bisa melihat data bisnis Anda"><p>Hanya orang yang Anda undang, sesuai hak akses yang Anda berikan. Tim kami bisa melihat data akun, daftar bisnis, langganan, pembayaran, dan tiket bantuan. Kami membuka catatan keuangan Anda hanya jika diperlukan untuk memperbaiki masalah atau diwajibkan hukum.</p></Part>
+      <Part title="4. Siapa yang bisa melihat data bisnis Anda"><p>Hanya orang yang Anda undang, sesuai hak akses yang Anda berikan. Tim kami bisa melihat data akun, daftar bisnis, pembayaran, dan tiket bantuan. Kami membuka catatan keuangan Anda hanya jika diperlukan untuk memperbaiki masalah atau diwajibkan hukum.</p></Part>
       <Part title="5. Berapa lama data disimpan"><List items={[
         "Data akun dan catatan keuangan disimpan selama akun Anda ada.",
         "Bisnis yang Anda hapus langsung tersembunyi dari aplikasi. Datanya kami hapus permanen jika Anda memintanya atau saat akun Anda dihapus.",
