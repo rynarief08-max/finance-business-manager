@@ -2,6 +2,7 @@ import { CheckCircle2, CircleAlert } from "lucide-react";
 import { Card, PageHeader, Table, Td, Th } from "@/components/ui";
 import { requireAdmin } from "@/lib/admin";
 import { aiReady } from "@/lib/ai";
+import { legalReady, missingCompany } from "@/lib/company";
 import { date } from "@/lib/format";
 import { serviceDb } from "@/lib/supabase/server";
 export const metadata = { title: "System health" };
@@ -21,6 +22,7 @@ export default async function Page() {
     ["Payments (Midtrans)", on(process.env.MIDTRANS_SERVER_KEY), on(process.env.MIDTRANS_SERVER_KEY) ? `${live ? "Production" : "Sandbox"} mode. Last event: ${h.last_payment_event ? date(h.last_payment_event, undefined, true) : "none yet"}` : "MIDTRANS_SERVER_KEY is missing"],
     ["AI assistant", aiReady(), aiReady() ? "Key is set" : "ANTHROPIC_API_KEY is missing"],
     ["Invitation emails", on(process.env.RESEND_API_KEY) && on(process.env.EMAIL_FROM), on(process.env.RESEND_API_KEY) && on(process.env.EMAIL_FROM) ? "Key is set" : "Optional. RESEND_API_KEY or EMAIL_FROM is missing, so owners share links themselves"],
+    ["Legal and contact pages", legalReady, legalReady ? "Published" : `Hidden. Missing: ${missingCompany().join(", ")}`],
     ["Daily reminders", on(process.env.CRON_SECRET), on(process.env.CRON_SECRET) ? "Secret is set" : "CRON_SECRET is missing"],
   ];
   return <><PageHeader title="System health" /><Card flush><ul className="divide-y">{checks.map(([n, ok, d]) => <li key={n} className="flex items-start gap-3 px-5 py-3.5 text-sm">{ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-good-ink" aria-label="Good" /> : <CircleAlert className="mt-0.5 size-4 shrink-0 text-amber-700" aria-label="Needs attention" />}<span className="grid flex-1 gap-0.5 sm:grid-cols-[14rem_1fr]"><span className="font-medium">{n}</span><span className="text-muted">{d}</span></span></li>)}</ul></Card>

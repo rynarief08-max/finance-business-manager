@@ -49,6 +49,8 @@ npm run dev
 | `ANTHROPIC_API_KEY` | AI assistant | **yes** |
 | `AI_MODEL` | Optional model override | no |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Optional invitation emails; without them owners copy the link | **yes** / no |
+| `COMPANY_NAME`, `COMPANY_ADDRESS`, `COMPANY_EMAIL`, `COMPANY_PHONE` | Terms, privacy, refund and contact pages, which stay hidden until all four are set | no |
+| `COMPANY_NIB` | Optional business licence number on the contact page | no |
 | `CRON_SECRET` | Daily due-date reminders | **yes** |
 
 A feature with a missing key shows a message saying so. `/admin/health` lists what is configured. Rate limits are off when `SUPABASE_SECRET_KEY` is missing, so always set it in production.

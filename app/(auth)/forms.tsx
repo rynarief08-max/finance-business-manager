@@ -27,7 +27,7 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
   );
 }
 
-export function RegisterForm({ next }: { next: string }) {
+export function RegisterForm({ next, legal }: { next: string; legal: boolean }) {
   const [sent, setSent] = useState("");
   const { pending, error, run } = useAction<{ email: string }>((d) => setSent(d.email));
   if (sent) return <CheckEmail email={sent} />;
@@ -40,6 +40,7 @@ export function RegisterForm({ next }: { next: string }) {
       <Field label="Email" error={error?.fields?.email}><input className="field" name="email" type="email" autoComplete="email" required /></Field>
       <Field label="Password" error={error?.fields?.password} hint="At least 8 characters, with a letter and a number."><input className="field" name="password" type="password" autoComplete="new-password" required minLength={8} /></Field>
       <SubmitButton pending={pending} className="w-full">Create account</SubmitButton>
+      {legal && <p className="text-center text-xs text-muted">By creating an account you agree to the <Link className={link} href="/terms" target="_blank">Terms</Link> and have read the <Link className={link} href="/privacy" target="_blank">Privacy Policy</Link>.</p>}
       <p className="text-center text-sm text-muted">Already have an account? <Link className={link} href={`/login${next ? `?next=${encodeURIComponent(next)}` : ""}`}>Log in</Link></p>
     </form>
   );
