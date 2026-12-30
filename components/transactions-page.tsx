@@ -29,7 +29,7 @@ export async function TransactionsPage({ ctx, type, q }: { ctx: Context; type: "
   const [options, { data: rows, count }] = await Promise.all([
     formOptions(ctx),
     filterTransactions(client.from("transactions_view").select("*", { count: "exact" }), ctx, { ...q, type: type === "all" ? q.type : type }, range)
-      .order(sort, { ascending: asc }).order("created_at", { ascending: false }).range((page - 1) * SIZE, page * SIZE - 1),
+      .order(sort, { ascending: asc }).order("created_at", { ascending: false }).order("id").range((page - 1) * SIZE, page * SIZE - 1),
   ]);
   const cur = ctx.business.currency;
   const url = (over: Record<string, string | number | undefined>) => {

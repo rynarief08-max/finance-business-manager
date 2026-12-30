@@ -22,11 +22,11 @@ export async function startCheckout(plan: string): Promise<Result<never>> {
   redirect(url);
 }
 export async function checkPayment(order: string): Promise<Result<string>> {
-  const { data: i } = await (await db()).from("invoices").select("status").eq("order_id", order).maybeSingle(); // RLS: own invoices only
+  const user = await getUser(); if (!user) redirect("/login");
+  const { data: i } = await (await db()).from("invoices").select("status").eq("order_id", order).eq("user_id", user.id).maybeSingle();
   if (!i) return { ok: false, error: "Invoice not found." };
   if (i.status === "paid") return { ok: true, data: "paid", message: "Payment received. Your plan is active." };
-  const user = await getUser();
-  if (!(await withinLimit(`check:${user!.id}`, 20, 300))) return { ok: false, error: "Please wait a moment before checking again." };
+  if (!(await withinLimit(`check:${user.id}`, 20, 300))) return { ok: false, error: "Please wait a moment before checking again." };
   try {
     await syncOrder(order);
     const { data: now } = await (await db()).from("invoices").select("status").eq("order_id", order).single();

@@ -49,7 +49,7 @@ export function ChartCard({ title, note, data, series, grain, currency, kind, ch
   const [table, setTable] = useState(false);
   const empty = data.every((d) => series.every((s) => !d[s.key]));
   return (
-    <Card className={className} title={<span>{title}{note && <span className="block text-xs font-normal text-muted">{note}</span>}</span>} action={<span className="no-print flex items-center gap-2">{children}<button type="button" aria-pressed={table} onClick={() => setTable(!table)} className="min-h-9 rounded-lg px-2 text-xs font-medium text-muted hover:bg-slate-100 hover:text-ink">{table ? "Chart" : "Table"}</button></span>}>
+    <Card className={className} title={<span>{title}{note && <span className="block text-xs font-normal text-muted">{note}</span>}</span>} action={<span className="no-print flex flex-wrap items-center gap-2">{children}<button type="button" aria-pressed={table} onClick={() => setTable(!table)} className="min-h-9 rounded-lg px-2 text-xs font-medium text-muted hover:bg-slate-100 hover:text-ink">{table ? "Chart" : "Table"}</button></span>}>
       {series.length > 1 && !table && <div className="mb-3 flex flex-wrap gap-4 text-xs text-muted">{series.map((s) => <span key={s.key} className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: s.color }} />{s.name}</span>)}</div>}
       {empty && !table ? <p className="flex h-52 items-center justify-center text-sm text-muted">No entries in this window yet.</p>
         : table ? (
@@ -70,7 +70,7 @@ export function Trends({ profit, cash, currency, basis, initial }: { profit: Rec
         <span role="group" aria-label="Interval for all charts" className="flex rounded-lg bg-slate-100 p-0.5">{grains.map(([g, n]) => <button key={g} type="button" aria-pressed={g === grain} onClick={() => setGrain(g)} className={cx("min-h-8 rounded-md px-2.5 text-xs font-medium", g === grain ? "bg-white shadow-sm" : "text-muted hover:text-ink")}>{n}</button>)}</span>
       </ChartCard>
       {cash && (
-        <div className="grid gap-6 xl:grid-cols-2">
+        <div className="grid gap-6 grid-cols-1 xl:grid-cols-2">
           <ChartCard title="Cash flow" note={`${note} · transfers excluded`} grain={grain} currency={currency} data={cash[grain]} series={[{ key: "inflow", name: "Cash in", color: INCOME }, { key: "outflow", name: "Cash out", color: EXPENSE }]} />
           <ChartCard title="Profit trend" note={`${note} · ${basis}`} kind="line" grain={grain} currency={currency} data={profit[grain].map((p) => ({ bucket: p.bucket, profit: Number(p.income) - Number(p.expense) }))} series={[{ key: "profit", name: "Net profit", color: INCOME }]} />
         </div>

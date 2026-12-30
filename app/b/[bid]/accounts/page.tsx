@@ -24,8 +24,8 @@ export default async function Page({ params }: { params: Promise<{ bid: string }
         {ctx.can("tx.write") && active.length > 1 && <TransactionButton kind="transfer" options={options} variant="secondary" />}
         {ctx.can("accounts.write") && <AccountButton bid={ctx.bid} currency={cur} today={ctx.today} />}
       </PageHeader>
-      {active.length ? <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{active.map(tile)}</ul> : <div className="card"><EmptyState icon={WalletCards} title="No accounts yet" action={ctx.can("accounts.write") && <AccountButton bid={ctx.bid} currency={cur} today={ctx.today} />}>Add the places your business keeps money, so every transaction has a home.</EmptyState></div>}
-      {archived.length > 0 && <><h2 className="mt-10 mb-4 font-semibold">Archived</h2><ul className="grid gap-4 opacity-75 sm:grid-cols-2 xl:grid-cols-3">{archived.map(tile)}</ul></>}
+      {active.length ? <ul className="grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">{active.map(tile)}</ul> : <div className="card"><EmptyState icon={WalletCards} title="No accounts yet" action={ctx.can("accounts.write") && <AccountButton bid={ctx.bid} currency={cur} today={ctx.today} />}>Add the places your business keeps money, so every transaction has a home.</EmptyState></div>}
+      {archived.length > 0 && <><h2 className="mt-10 mb-4 font-semibold">Archived</h2><ul className="grid gap-4 opacity-75 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">{archived.map(tile)}</ul></>}
     </>
   );
 }

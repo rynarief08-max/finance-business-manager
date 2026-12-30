@@ -16,7 +16,7 @@ export function AccountButton({ bid, currency, today, account }: { bid: string; 
       <Button size={account ? "sm" : "md"} variant={account ? "secondary" : "primary"} onClick={() => setOpen(true)}>{account ? <Pencil className="size-4" aria-hidden /> : <Plus className="size-4" aria-hidden />}{account ? "Edit" : "Add account"}</Button>
       <Dialog open={open} onClose={() => setOpen(false)} title={account ? "Edit account" : "Add a cash account"}>
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); const d = formData(e.currentTarget); run(() => saveAccount(bid, account?.id ?? null, d)); }}>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
             <Field label="Account name" error={fe?.name} className="sm:col-span-2"><input className="field" name="name" required maxLength={80} defaultValue={account?.name} placeholder="For example BCA business" autoFocus /></Field>
             <Field label="Type"><select className="field" name="type" defaultValue={account?.type ?? "bank"}>{["cash", "bank", "ewallet", "other"].map((t) => <option key={t} value={t}>{label(t)}</option>)}</select></Field>
             <Field label="Bank or provider" optional><input className="field" name="institution" maxLength={80} defaultValue={account?.institution ?? ""} /></Field>

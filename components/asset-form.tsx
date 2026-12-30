@@ -22,7 +22,7 @@ function AssetForm({ o, asset, close }: { o: FormOptions; asset?: AssetRow; clos
   const fe = error?.fields;
   return (
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); const d = formData(e.currentTarget); run(() => saveAsset(o.bid, asset?.id ?? null, { ...d, current_value: d.current_value || d.purchase_price }, key.current)); }}>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
         <Field label="Asset name" error={fe?.name} className="sm:col-span-2"><input className="field" name="name" required maxLength={120} defaultValue={asset?.name} autoFocus /></Field>
         <Field label="Category"><select className="field" name="category" defaultValue={asset?.category ?? "equipment"}>{["equipment", "vehicles", "furniture", "electronics", "buildings", "other"].map((c) => <option key={c} value={c}>{c === "other" ? "Other assets" : label(c)}</option>)}</select></Field>
         <Field label="Condition"><select className="field" name="condition" defaultValue={asset?.condition ?? "new"}>{["new", "good", "fair", "poor", "broken"].map((c) => <option key={c} value={c}>{label(c)}</option>)}</select></Field>

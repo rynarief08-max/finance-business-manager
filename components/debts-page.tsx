@@ -4,6 +4,7 @@ import { deleteDebt, voidPayment, type DebtKind } from "@/actions/books";
 import type { Context } from "@/lib/context";
 import { date, label, money } from "@/lib/format";
 import { formOptions } from "@/lib/options";
+import { allRows } from "@/lib/reports/build";
 import { db } from "@/lib/supabase/server";
 import { ViewDrawer } from "./client";
 import { ContactButton, RemoveContact } from "./contact-form";
@@ -45,19 +46,19 @@ export async function DebtsPage({ ctx, kind, q }: { ctx: Context; kind: DebtKind
   let lq = client.from(view as "receivables_view").select("*", { count: "exact" }).eq("business_id", ctx.bid);
   if (["unpaid", "partially_paid", "paid", "overdue"].includes(q.status)) lq = lq.eq("status", q.status);
   if (like) { const safe = like.replace(/["\\]/g, "\\$&"); lq = lq.or(`contact_name.ilike."${safe}",number.ilike."${safe}"`); }
-  const [{ data: rows, count }, { data: open }, options] = await Promise.all([
+  const [{ data: rows, count }, open, options] = await Promise.all([
     lq.order("due_date", { ascending: q.status !== "paid" }).order("id").range((page - 1) * SIZE, page * SIZE - 1),
-    client.from(view as "receivables_view").select("remaining,status,due_date").eq("business_id", ctx.bid).neq("status", "paid").limit(5000), formOptions(ctx),
+    allRows((a, b) => client.from(view as "receivables_view").select("remaining,status").eq("business_id", ctx.bid).neq("status", "paid").order("id").range(a, b)), formOptions(ctx),
   ]);
   const write = ctx.can(`${slug}.write` as "receivables.write");
-  const sum = (f: (r: { status: string | null }) => boolean) => (open ?? []).filter(f).reduce((s, r) => s + (r.remaining ?? 0), 0);
+  const sum = (f: (r: { status: string | null }) => boolean) => open.filter(f).reduce((s, r) => s + (r.remaining ?? 0), 0);
   const overdue = sum((r) => r.status === "overdue");
   return (
     <>
       <PageHeader title={title} description={ar ? "Money customers owe you." : "Money you owe suppliers."}>{write && <DebtButton kind={kind} options={options} />}</PageHeader>
       {!included && <Notice tone="warn" action={owner && <LinkButton size="sm" variant="secondary" href={`/b/${ctx.bid}/subscription`}>Upgrade</LinkButton>}>These records are read-only on your current plan.</Notice>}
       {tabs}
-      <dl className="mb-6 grid gap-4 sm:grid-cols-3">{[["Outstanding", sum(() => true), false], ["Overdue", overdue, overdue > 0], ["Not yet due", sum((r) => r.status !== "overdue"), false]].map(([k, v, bad]) => <div key={String(k)} className="card p-5"><dt className="text-sm text-muted">{k}</dt><dd className={cx("num mt-1 text-xl font-semibold", Boolean(bad) && "text-bad-ink")}>{money(v as number, cur)}</dd></div>)}</dl>
+      <dl className="mb-6 grid gap-4 grid-cols-1 sm:grid-cols-3">{[["Outstanding", sum(() => true), false], ["Overdue", overdue, overdue > 0], ["Not yet due", sum((r) => r.status !== "overdue"), false]].map(([k, v, bad]) => <div key={String(k)} className="card p-5"><dt className="text-sm text-muted">{k}</dt><dd className={cx("num mt-1 text-xl font-semibold", Boolean(bad) && "text-bad-ink")}>{money(v as number, cur)}</dd></div>)}</dl>
       <Card flush>
         <div className="flex flex-wrap gap-2 border-b p-4"><SearchBox placeholder={ar ? "Search customer or invoice" : "Search supplier or bill"} /><FilterSelect name="status" label="Status" all="All statuses" options={["unpaid", "partially_paid", "overdue", "paid"].map((s) => ({ value: s, label: label(s) }))} /><ClearFilters keys={["q", "status"]} /></div>
         {rows?.length ? <Table label={title} head={<><Th>{ar ? "Customer" : "Supplier"}</Th><Th className="max-sm:hidden">Due</Th><Th className="max-sm:hidden">Status</Th><Th className="hidden text-right md:table-cell">Total</Th><Th className="hidden text-right lg:table-cell">Paid</Th><Th className="text-right">Remaining</Th></>}>

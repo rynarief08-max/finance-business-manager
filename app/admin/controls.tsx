@@ -17,7 +17,7 @@ export function TicketStatus({ id, status }: { id: string; status: string }) {
 }
 export function PlanForm({ plan: p }: { plan: Plan }) {
   const { pending, error, run } = useAction<null>(), e = error?.fields, free = p.code === "free";
-  return <form className="grid gap-4 sm:grid-cols-2" onSubmit={(ev) => { ev.preventDefault(); const d = formData(ev.currentTarget); run(() => updatePlan(p.id, d)); }}>
+  return <form className="grid gap-4 grid-cols-1 sm:grid-cols-2" onSubmit={(ev) => { ev.preventDefault(); const d = formData(ev.currentTarget); run(() => updatePlan(p.id, d)); }}>
     <Field label="Name" error={e?.name}><input className="field" name="name" required defaultValue={p.name} /></Field>
     {free ? <input type="hidden" name="price" value="0" /> : <Field label="Price per month" error={e?.price}><MoneyInput name="price" defaultValue={p.price} required /></Field>}
     <Field label="Description" className="sm:col-span-2" error={e?.description}><input className="field" name="description" maxLength={200} defaultValue={p.description} /></Field>

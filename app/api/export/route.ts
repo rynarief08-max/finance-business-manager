@@ -3,7 +3,7 @@ import { loadContext } from "@/lib/context";
 import { publicFile } from "@/lib/env";
 import { date, label } from "@/lib/format";
 import { resolveRange } from "@/lib/range";
-import { allRows, buildReport, needs, periodText, reportRange, reportTypes, type Report, type ReportType } from "@/lib/reports/build";
+import { TooManyRows, allRows, buildReport, needs, periodText, reportRange, reportTypes, type Report, type ReportType } from "@/lib/reports/build";
 import { toExcel, toPdf } from "@/lib/reports/files";
 import { logError, withinLimit } from "@/lib/server";
 import { db, getUser } from "@/lib/supabase/server";
@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
     const name = `${ctx.business.name} ${report.title} ${ctx.today}`.replace(/[^\w\- ]/g, "").replace(/\s+/g, "-");
     const body = q.format === "xlsx" ? await toExcel(report, ctx.business) : toPdf(report, ctx.business, await logo(ctx.business.logo_path));
     return new Response(new Uint8Array(body), { headers: { "Content-Type": q.format === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": `attachment; filename="${name}.${q.format}"`, "Cache-Control": "private, no-store" } });
-  } catch (e) { await logError("export", e); return text("The file could not be created. Please try again.", 500); }
+  } catch (e) { if (e instanceof TooManyRows) return text(e.message, 413); await logError("export", e); return text("The file could not be created. Please try again.", 500); }
 }
 
 /** A missing or unsupported logo never blocks a report. */
